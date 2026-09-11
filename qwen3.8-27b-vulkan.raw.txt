@@ -1,0 +1,40 @@
+Backend follow-up run — same prompt.txt, different backend + quant.
+
+Server: llama.cpp (build 0.4.0-dev, commit df03399) with GGML_VULKAN=ON,
+serving via `llama-server` (OpenAI-compatible /v1/chat/completions), not
+`ollama run` — so there is no ollama --verbose block to capture here; the
+numbers below come straight from llama-server's response `timings` object.
+
+Command (server, already running, reused as-is):
+  llama-server -m models/qwen3.8-27b-gsqrco-iq3s.gguf \
+    --alias qwen3.8-27b-gsqrco -ngl 999 -fa on -c 32768 -np 1 \
+    --cache-type-k q8_0 --cache-type-v q8_0 --reasoning off \
+    --host 127.0.0.1 --port 8080
+
+Model: hf.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S (symlinked to the
+ollama-downloaded blob, same file used for the ROCm-vs-Vulkan llama-bench
+comparison in an earlier session — NOT the same GGUF as `qwen3.8-27b-q3`
+used in the original bake-off, which is unsloth's Q3_K_L quant).
+
+Request: single POST to /v1/chat/completions, messages=[{role:user,
+content:<prompt.txt verbatim>}], stream=false, cache_prompt=true.
+default_generation_settings confirmed via /props before the run:
+temperature=1.0, top_p=0.95, top_k=20, reasoning_format="none" (thinking
+disabled, matching the no-reasoning baseline condition used for the other
+three models in the original bake-off).
+
+Response timings (from the JSON body, `timings` object):
+  prompt_n:              258 tokens   (identical to ollama's 258 — same
+                                        chat template, same tokenizer)
+  prompt_ms:             738.506
+  prompt_per_second:     349.35 tok/s
+  predicted_n:            13014 tokens
+  predicted_ms:          341934.794
+  predicted_per_second:  38.06 tok/s   <- decode speed, comparable to
+                                          ollama's "eval rate"
+  cache_n:               0            (cold prompt, no reuse)
+
+Wall clock measured client-side (python urllib, includes HTTP overhead):
+  344.78s total (5m 44.78s)
+
+finish_reason: stop (model ended cleanly, no truncation)

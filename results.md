@@ -62,6 +62,48 @@ values were `--accent:#f4623f; --accent-ink:#1a120e; --accent-2:#63b096;`
 (see git history for the pre-fix version). Full transcript:
 `qwen-dark-theme-fix.raw.txt`.
 
+## Does Vulkan actually go faster? (backend follow-up)
+
+A separate session benchmarked `llama.cpp`+Vulkan(RADV) against ollama's
+ROCm/HIP backend on this same RX 9070 XT and found Vulkan ~24-39% faster
+across several models when it loads cleanly (see that session's notes;
+`qwen3:14b` is a documented exception — it silently falls back to CPU and
+can hang on Vulkan in this build, so ROCm stays the pick there). This
+follow-up puts that claim through the actual Driftnote brief instead of a
+synthetic `llama-bench` run.
+
+**Caveat up front:** this is not a pure backend A/B on identical bytes. The
+Vulkan run uses `hf.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S` — a
+different quant from a different quantizer than the bake-off's
+`qwen3.8-27b-q3` (`unsloth`'s `Q3_K_L`). Both are ~3-bit quants of the same
+27.3B-parameter `qwen35` architecture, but output size/quality differences
+below aren't isolated to the backend alone.
+
+| Model | Quant | Backend | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs | `<footer>` | `prefers-reduced-motion` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `qwen3.8-27b-q3` (unsloth) | Q3_K_L | ROCm/ollama | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 | Yes | Yes |
+| `qwen3.8-27b-gsqrco` (ISTA-DASLab) | IQ3_S | Vulkan/llama.cpp | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
+
+Run via `llama-server`'s OpenAI-compatible endpoint directly (not
+`ollama run`), reasoning disabled to match the no-thinking baseline used
+for the other three models, identical `prompt.txt`. Prompt tokenized to
+exactly 258 tokens on both backends — same chat template, same tokenizer,
+so the two rows are at least a fair like-for-like on input handling.
+
+The **decode-speed gain (28.1 → 38.1 tok/s, +35%)** lines up with the
+isolated `llama-bench` measurement on this exact blob from the earlier
+session (28.42 → 39.48 tok/s, +39%) — close enough that the speedup looks
+attributable to the backend, not to the quant swap, since both quants are
+the same bit-width class. Output completeness moved in Vulkan's favor too
+here (60 `aria-*` attrs vs. 42, most of any model tested), but that's the
+quant/quantizer talking, not proof Vulkan itself improves quality — a
+different sampling draw on the same backend could easily land lower.
+Fewer breakpoints (6 vs. 8) than the original qwen run, still ahead of the
+three smaller models (3 each).
+
+Full transcript and raw JSON timings: `qwen3.8-27b-vulkan.raw.txt`. Output:
+`qwen3.8-27b-vulkan.html`.
+
 ## Does more planning produce better results?
 
 Separate follow-up experiment: all four models re-run under internal
@@ -81,3 +123,5 @@ time.
   stats) each `.html` file was extracted from
 - `qwen-dark-theme-fix.raw.txt` — transcript of the isolated dark-theme
   regeneration described above
+- `qwen3.8-27b-vulkan.html` / `qwen3.8-27b-vulkan.raw.txt` — the Vulkan
+  backend follow-up (`qwen3.8-27b-gsqrco`, IQ3_S), see above

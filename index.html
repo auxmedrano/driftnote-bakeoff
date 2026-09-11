@@ -14,7 +14,7 @@
   --ink:#14171c; --ink-soft:#4b535e; --ink-faint:#7c8590;
   --line:#dbe1e6; --line-strong:#c3cbd2;
   --accent:#c9762c; --accent-ink:#fff8f0;
-  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e;
+  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3;
   --shadow: 0 1px 2px rgba(20,23,28,.04), 0 18px 40px -24px rgba(20,23,28,.28);
   --radius: 3px;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -26,7 +26,7 @@
     --ink:#e9edf1; --ink-soft:#a7b0ba; --ink-faint:#6d7680;
     --line:#2b3036; --line-strong:#383e46;
     --accent:#e08a3e; --accent-ink:#1b1206;
-    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9;
+    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 18px 40px -24px rgba(0,0,0,.6);
   }
 }
@@ -394,6 +394,110 @@ tr.hl td{background:var(--surface-2)}
       </article>
 
     </div>
+  </div>
+</section>
+
+<section class="planning" id="backend">
+  <div class="wrap">
+    <h2>Does Vulkan actually go faster?</h2>
+    <p class="sub">A separate benchmarking session found <code>llama.cpp</code>
+    on Vulkan(RADV) ~24-39% faster than ollama's ROCm/HIP backend on this
+    same RX 9070 XT, model-dependent. This follow-up reruns the actual
+    Driftnote brief on Vulkan instead of a synthetic benchmark.</p>
+
+    <div class="planning__callout">
+      <span class="big">+35%</span>
+      <p>Decode speed went from <strong>28.1 tok/s (ROCm/ollama)</strong> to
+      <strong>38.1 tok/s (Vulkan/llama.cpp)</strong> — in line with the
+      isolated <code>llama-bench</code> measurement on this exact blob
+      (28.42 → 39.48 tok/s, +39%), so the gain looks attributable to the
+      backend rather than the quant swap below.</p>
+    </div>
+
+    <p class="planning__prose"><strong>Caveat:</strong> not a pure backend
+    A/B on identical bytes. The Vulkan run uses
+    <code>hf.co/ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF:IQ3_S</code> — a
+    different quant from a different quantizer than the bake-off's
+    <code>qwen3.8-27b-q3</code> (unsloth's <code>Q3_K_L</code>). Both are
+    ~3-bit quants of the same 27.3B-parameter <code>qwen35</code>
+    architecture, run via <code>llama-server</code>'s OpenAI-compatible
+    endpoint directly (not <code>ollama run</code>), reasoning disabled to
+    match the no-thinking baseline, identical <code>prompt.txt</code> —
+    tokenized to exactly 258 tokens on both backends.</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Quant</th>
+            <th>Backend</th>
+            <th class="num">Size</th>
+            <th class="num">Tokens</th>
+            <th class="num">Time</th>
+            <th class="num">Speed</th>
+            <th class="num">Breakpoints</th>
+            <th class="num">aria-* attrs</th>
+            <th>Footer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-1)"></span>qwen3.8-27b-q3</span></td>
+            <td>Q3_K_L</td>
+            <td>ROCm/ollama</td>
+            <td class="num">33.4 KB</td>
+            <td class="num">11,265</td>
+            <td class="num">6m 41s</td>
+            <td class="num">28.1 tok/s</td>
+            <td class="num">8</td>
+            <td class="num">42</td>
+            <td>Yes</td>
+          </tr>
+          <tr class="hl">
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco</span></td>
+            <td>IQ3_S</td>
+            <td>Vulkan/llama.cpp</td>
+            <td class="num">39.8 KB</td>
+            <td class="num">13,014</td>
+            <td class="num">5m 43s</td>
+            <td class="num">38.1 tok/s</td>
+            <td class="num">6</td>
+            <td class="num">60</td>
+            <td>Yes</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid" style="margin-top:24px">
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-1)"></span>qwen3.8-27b-q3</div>
+            <div class="card__quant">unsloth/Qwen3.8-27B-GGUF · Q3_K_L · ROCm/ollama</div>
+          </div>
+          <a class="card__link" href="qwen3.8-27b-q3.html">View full page ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="qwen3.8-27b-q3.html" loading="lazy" title="qwen3.8-27b-q3 (ROCm) preview"></iframe></div>
+      </article>
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco</div>
+            <div class="card__quant">ISTA-DASLab/Qwen3.8-27B-GSQ-RCO-GGUF · IQ3_S · Vulkan/llama.cpp</div>
+          </div>
+          <a class="card__link" href="qwen3.8-27b-vulkan.html">View full page ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="qwen3.8-27b-vulkan.html" loading="lazy" title="qwen3.8-27b-gsqrco (Vulkan) preview"></iframe></div>
+      </article>
+    </div>
+
+    <p class="planning__note">Output completeness moved in Vulkan's favor
+    here too (60 <code>aria-*</code> attrs vs. 42, the most of any model
+    tested, fewer breakpoints at 6 vs. 8) — but that's the quant/quantizer
+    talking, not proof the backend itself improves quality. A different
+    sampling draw on the same backend could easily land lower.</p>
   </div>
 </section>
 
