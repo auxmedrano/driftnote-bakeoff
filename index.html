@@ -274,9 +274,38 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">10</td>
             <td>Yes</td>
           </tr>
+          <tr class="hl">
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(Vulkan)</span></span></td>
+            <td>IQ3_S</td>
+            <td class="num">39.8 KB</td>
+            <td class="num">13,014</td>
+            <td class="num">5m 43s</td>
+            <td class="num">38.1 tok/s</td>
+            <td class="num">6</td>
+            <td class="num">60</td>
+            <td>Yes</td>
+          </tr>
         </tbody>
       </table>
     </div>
+
+    <p class="planning__prose">The last row isn't a fifth distinct model —
+    it's <strong>another version of the same Qwen3.8-27B</strong> tested
+    above, run under different conditions to isolate a backend question.
+    Necessary details: it's a different quant (<code>IQ3_S</code>) from a
+    different quantizer (<code>ISTA-DASLab</code>'s GSQ-RCO recipe, vs.
+    <code>unsloth</code>'s <code>Q3_K_L</code> for the row above), served
+    through <code>llama.cpp</code>+Vulkan(RADV) via <code>llama-server</code>'s
+    OpenAI-compatible endpoint instead of <code>ollama run</code>+ROCm/HIP —
+    same GPU, same <code>prompt.txt</code>, reasoning disabled to match the
+    other rows' no-thinking baseline, and confirmed to tokenize the prompt
+    to the identical 258 tokens as the ROCm run. It's shown here for
+    at-a-glance comparability against the original four, but because the
+    quant/quantizer also changed alongside the backend, its size and
+    <code>aria-*</code>/breakpoint numbers aren't a clean isolation of
+    "Vulkan made it better" — see <a href="#backend">Does Vulkan actually
+    go faster?</a> below for the full caveat and the paired comparison
+    against the exact same model, backend-only.</p>
   </div>
 </section>
 

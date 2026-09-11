@@ -10,8 +10,25 @@ calls — no MCP tooling in the loop, no worker-imposed timeout.
 | `gpt-oss:20b` | MXFP4 | 7.9 KB | 2,457 | 28.4s | 100.6 tok/s | 3 | 18 | No | Yes |
 | `gemma4:latest` | Q4_K_M | 23.6 KB | 6,172 | 1m 28s | 73.6 tok/s | 3 | 37 | Yes | No |
 | `gemma4:12b` | Q4_K_M | 16.3 KB | 4,270 | 1m 27s | 51.6 tok/s | 3 | 10 | Yes | No |
+| `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
 
-All four outputs are well-formed (verified: every `<html>`/`<head>`/`<body>`/
+The last row is **not a fifth distinct model** — it's another version of
+the same Qwen3.8-27B tested above, run under different conditions to
+isolate a backend question. Necessary details: it's a different quant
+(`IQ3_S`) from a different quantizer (`ISTA-DASLab`'s GSQ-RCO recipe,
+vs. `unsloth`'s `Q3_K_L` for the row above), served through
+`llama.cpp`+Vulkan(RADV) via `llama-server`'s OpenAI-compatible endpoint
+instead of `ollama run`+ROCm/HIP — same GPU, same `prompt.txt`, reasoning
+disabled to match the other rows' no-thinking baseline, and confirmed to
+tokenize the prompt to the identical 258 tokens as the ROCm run. It's
+included here for at-a-glance comparability against the original four, but
+because the quant/quantizer also changed alongside the backend, its size
+and `aria-*`/breakpoint numbers aren't a clean isolation of "Vulkan made it
+better" — see [Does Vulkan actually go faster?](#does-vulkan-actually-go-faster-backend-follow-up)
+below for the full caveat and the paired comparison against the exact same
+model, backend-only.
+
+All five outputs are well-formed (verified: every `<html>`/`<head>`/`<body>`/
 `<style>`/`<script>`/`<header>`/`<nav>`/`<section>`/`<footer>` tag balanced)
 and satisfy the letter of the brief. What differs is scope and polish:
 
@@ -31,8 +48,15 @@ and satisfy the letter of the brief. What differs is scope and polish:
 - **`gemma4:12b`** (the multimodal variant) was the slowest of the three
   small/mid models and had the thinnest accessibility coverage (10 `aria-*`
   attrs) despite being a larger, vision-capable model than `gemma4:latest`.
+- **`qwen3.8-27b-gsqrco`** — same underlying architecture as
+  `qwen3.8-27b-q3` above, different quant/quantizer, different backend
+  (Vulkan instead of ROCm). Landed the most `aria-*` coverage of any row
+  (60) and kept `prefers-reduced-motion`, but with fewer breakpoints (6)
+  than its ROCm sibling (8). Ran faster in wall time (5m43s vs. 6m41s)
+  despite generating more tokens (13,014 vs. 11,265) — see the dedicated
+  section below for whether that speed difference is really about Vulkan.
 
-None of the four used identical color palettes or fonts — see each file's
+None of the five used identical color palettes or fonts — see each file's
 `<style>` block. `qwen3.8-27b-q3` reached for a warm-cream/serif/terracotta
 combination that's a well-known "default AI aesthetic" pattern; the others
 picked distinct blue/indigo-leaning palettes.
