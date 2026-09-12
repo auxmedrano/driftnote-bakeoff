@@ -140,6 +140,70 @@ choices, just that *this specific* differently-worded planning prompt did.
 `think=high` (Condition B), by contrast, reasons about the *same* original
 prompt, so it isn't surprising its color choice landed close to baseline's.
 
+## Cross-model planning: does it matter who writes the plan?
+
+Every Condition C run above uses a model to plan for *itself*. A separate
+follow-up asks the more practical question: what if a **different, larger
+model** writes the plan for a **smaller, faster model** to build from? The
+main bake-off's `qwen3.8-27b-gsqrco` (the Vulkan follow-up quant) wrote the
+plan; `gpt-oss:20b` — the model with the biggest baseline gap to close
+(20/23) and the cheapest own-plan win (49.0s to reach 23/23) — built from
+it.
+
+**Setup differs from Condition C in one respect worth flagging up front:**
+the planning step ran via ollama/ROCm rather than the Vulkan backend
+`qwen3.8-27b-gsqrco` normally uses elsewhere on this site — this test
+isn't about backend speed, and ollama already had the weight file pulled.
+So its 28.6 tok/s planning speed reflects ROCm, not the ~38 tok/s Vulkan
+speed reported for this model in the main bake-off.
+
+| Model | Condition | Score | Time | Tokens | `@media` rules |
+|---|---|---|---|---|---|
+| `gpt-oss:20b` | A — baseline | 20/23 | 28.4s | 2,457 | 3 |
+| `gpt-oss:20b` | C — own plan | 23/23 | 49.0s | 1,474 + 2,915 | 11 |
+| `gpt-oss:20b` | **D — `qwen3.8-27b-gsqrco`'s plan** | **23/23** (22/23 raw, see below) | **2m 55.5s** | 2,967 + 4,604 | **2** |
+
+`score.py` reported 22/23 for Condition D, flagging a missing
+`pricing_2plus_tiers` check. Manually verified as another rubric false
+negative, same class as the ones already documented above: the page has
+two clearly distinct pricing tiers (Free, and Pro with a "Recommended"
+badge), just marked up as `<div class="card">` / `<div class="card
+recommended">` rather than a class name containing the literal words
+"pricing"/"tier"/"plan". True score: **23/23**.
+
+**Findings:**
+
+- **The stronger planner didn't help gpt-oss:20b's checklist score** — it
+  was already going to hit 23/23 from its own leaner plan. Cross-model
+  planning bought nothing here that self-planning didn't already provide.
+- **It cost real time.** 2m55.5s total, ~3.6x slower than gpt-oss:20b's
+  own Condition C (49.0s) — almost entirely because `qwen3.8-27b-gsqrco`'s
+  planning step alone (110.8s) is far slower per-token than gpt-oss:20b's
+  own plan-writing (a fraction of its 49.0s total). A slower, "smarter"
+  planner is still gated by its own generation speed.
+- **A longer, more detailed plan produced a *less* responsive build, not
+  more.** `qwen3.8-27b-gsqrco`'s plan (2,967 tokens, 11,196 characters)
+  is roughly 2x the length of gpt-oss:20b's own plan (1,474 tokens), with
+  explicit named color tokens and per-breakpoint layout prose — yet the
+  resulting page has only 2 `@media` rules, the thinnest of any gpt-oss:20b
+  condition tested (baseline 3, own-plan 11, internal-reasoning 6). More
+  planning detail did not translate into more implementation thoroughness
+  for the model reading the plan; if anything, gpt-oss:20b treated the
+  longer plan as more prose to summarize into fewer concrete breakpoints,
+  the opposite of what "more thorough plan" would predict.
+- **The style did transfer.** The built page visibly adopted
+  `qwen3.8-27b-gsqrco`'s named palette (warm off-white background, muted
+  forest-green accent) rather than gpt-oss:20b's own default choices —
+  cross-model style transfer worked even where cross-model *thoroughness*
+  transfer didn't.
+
+**Bottom line:** for this brief and this model pair, letting a bigger,
+slower model plan for a smaller, faster one is not a shortcut to a better
+result — it's strictly worse than the smaller model planning for itself,
+on both time and (if anything) breakpoint depth. The earlier finding that
+"explicit planning is a cheap win for gpt-oss:20b" only holds when
+gpt-oss:20b is also the one doing the (cheap, fast) planning.
+
 ## Files
 
 - `plan-prompt.txt` — the planning-step prompt (Condition C, step 1)
@@ -148,6 +212,10 @@ prompt, so it isn't surprising its color choice landed close to baseline's.
 - `<model>.plan.txt` — each model's actual written plan (Condition C output)
 - `<model>.condB.html` / `<model>.condC.html` — each model's HTML output
   per condition (raw transcripts alongside as `.raw.txt`)
+- `qwen3.8-27b-gsqrco.plan.txt` / `.plan.raw.txt` — the cross-model
+  planning follow-up's plan step, see above
+- `gpt-oss-20b.condD-gsqrco-plan.html` / `.raw.txt` — the cross-model
+  planning follow-up's build step, see above
 - `score.py` — the scoring rubric (see caveat above)
 - `extract.py` — shared code-block extractor, handles both `<think>` and
   the CLI's `Thinking…done thinking` marker formats

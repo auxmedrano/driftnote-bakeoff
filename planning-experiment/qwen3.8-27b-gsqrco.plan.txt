@@ -1,0 +1,113 @@
+# Driftnote Landing Page — Design Plan
+
+## 1. COLOR PALETTE
+
+The palette is tuned to "local-first": calm, paper-like, with a single warm accent that feels hand-made rather than corporate. Tokens are defined as CSS custom properties and swapped between a light base and a dark override.
+
+- **background** — Light `#F6F4EF` / Dark `#14161A`. A warm off-white (not pure white) in light mode and a soft near-black in dark mode; this avoids harsh glare and gives the page a tactile, "ink on paper" feel that suits a note-taking product.
+- **surface** — Light `#FFFFFF` / Dark `#1C2026`. Card/panel fill. One shade lighter than the background in light mode and one lighter than background in dark mode so cards lift off the page without heavy shadows.
+- **ink / text** — Light `#1B1E24` / Dark `#EDEBE6`. Primary text. A near-black in light, a warm near-white in dark, chosen for maximum legibility against each background while staying consistent with the warm palette.
+- **muted text** — Light `#5C6470` / Dark `#9AA3AF`. Secondary text (subheadlines, captions, FAQ meta). Sufficient contrast but clearly subordinate to ink.
+- **border** — Light `#E2DDD3` / Dark `#2C313A`. Hairlines and dividers. Slightly warmer than a neutral gray so borders read as subtle "ruled paper" lines rather than hard UI chrome.
+- **accent** — Light `#2F7E5B` / Dark `#4FA97E`. A muted forest green. Green reads as "calm, saved, safe" and is on-brand for notes/journaling; the darker variant in light mode meets contrast on white, the lighter variant in dark mode meets contrast on dark.
+- **accent-text** — Light `#FFFFFF` / Dark `#0E1114`. Text/icon color placed on top of the accent (button labels, badges). White on the darker light-mode accent; near-black on the lighter dark-mode accent for legibility.
+- **accent-soft (support)** — Light `#E4F0EA` / Dark `#1F2A24`. A low-saturation wash of the accent used to mark the "recommended" pricing tier and hover/tint states so the accent can signal without dominating.
+- **focus ring** — Light `#1B4F39` / Dark `#8FD3B0`. A dedicated high-contrast outline color for keyboard focus so focus is always visible on both themes.
+
+Why this fits the subject: local-first notes are about ownership, privacy, and quiet daily use — a warm neutral base with a single restrained green accent communicates "reliable and personal" rather than "loud SaaS."
+
+## 2. TYPOGRAPHY
+
+No web fonts or CDNs are allowed, so we rely on system font stacks. I split the type system into a **display** stack (for the wordmark and large headings) and a **body** stack (for everything else), and add a **mono** stack for the "local-first / offline" technical touches (kbd hints, file paths, small labels) to reinforce the self-contained, on-device identity.
+
+- **Display stack:** `ui-serif, Georgia, "Times New Roman", serif`. A serif for display gives the wordmark and hero headline a "written note" character and visually separates headings from UI.
+- **Body/UI stack:** `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`. A clean, universally available sans for body text, nav, buttons, and cards.
+- **Mono accent stack:** `ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace`. Used sparingly for tiny technical labels (e.g., "syncs on-device," kbd key hints) to signal local/offline behavior.
+
+Type scale (fluid, clamped so it stays coherent at 375/768/1440):
+
+- Wordmark: ~1.125rem, semibold, display stack, tight letter-spacing.
+- H1 hero: clamp(2.25rem → 3.5rem), weight 700, display stack.
+- H2 section titles: clamp(1.625rem → 2.25rem), weight 700, display stack.
+- Subheadline / lead: ~1.125–1.25rem, muted.
+- Body: 1rem, line-height ~1.6.
+- Card/feature text: 0.9375rem.
+- Nav links, buttons, badges: 0.875–1rem.
+- Small labels / mono tags / footer legal: 0.75–0.8125rem.
+
+Hierarchy rule: display serif is reserved for headings and the wordmark only; everything interactive and readable uses the sans; mono is decorative and never used for long-form text.
+
+## 3. LAYOUT
+
+Global page width: a centered content container with a max-width (~1120px) and horizontal padding (~1.25rem mobile, ~2rem desktop). Sections stack vertically in this order: header (sticky) → hero → features → pricing → FAQ → footer.
+
+- **Header (sticky)**
+  - 1440px: full-width bar; logo/wordmark left; nav links (Features, Pricing, FAQ) and a right-aligned group (theme toggle + primary CTA "Get Driftnote") on the right; comfortable spacing.
+  - 768px: same row, but nav links are hidden and replaced by a hamburger button; logo left, hamburger + (optional) theme toggle right.
+  - 375px: single row; wordmark left, hamburger right; theme toggle may move into the opened menu to save space.
+  - Behavior: on <768px the nav collapses into a vertical dropdown panel that slides/opens below the header; the bar stays sticky across all sizes.
+
+- **Hero**
+  - 1440px: single centered column (or left-aligned text with optional decorative right element); headline, subheadline, and one primary CTA button stacked and centered; generous vertical padding.
+  - 768px: same single centered column, slightly reduced padding; CTA remains full-width-ish but not forced.
+  - 375px: single column, text-centered, CTA button full-width for thumb reach.
+
+- **Features (3 columns)**
+  - 1440px: three equal columns in one row (grid, gap ~1.5rem); each card = icon, title, short description.
+  - 768px: three columns still fit but tighter; if too tight, drop to a 1-column stack (I plan a 3→1 breakpoint at 768 to keep cards readable).
+  - 375px: single column, stacked cards, comfortable internal padding.
+
+- **Pricing (two tiers, one "recommended")**
+  - 1440px: two cards side by side, equal width, centered; the Pro card is visually marked "recommended" via an accent-soft background/border and a small badge, and a slightly larger/elevated treatment.
+  - 768px: two columns still fit; reduced gap.
+  - 375px: two cards stack vertically (Pro on top or Free first — I'll keep consistent order Free then Pro); full-width cards; badge and per-tier CTA remain.
+
+- **FAQ (accordion)**
+  - 1440px: single centered column, max-width ~760px for readable line length; each item = a full-width button (question) + collapsible answer.
+  - 768px: same single column, slightly narrower max-width.
+  - 375px: single column full-width; question text may wrap to two lines; chevron rotates to indicate state.
+
+- **Footer**
+  - 1440px: multi-column (brand blurb + a couple of link groups + legal) in a row.
+  - 768px: two columns or stacked groups.
+  - 375px: single column, stacked; small legal line at bottom.
+
+## 4. ACCORDION BEHAVIOR
+
+Exact interaction logic for the FAQ:
+
+- Each FAQ item is a `<button>` (the question) controlling a hidden answer panel.
+- **Initial state:** all items closed (`aria-expanded="false"` on each button, answer panels hidden). Optionally the first item can start open, but the spec says "only one open at a time," so I'll default all closed to keep the logic uniform.
+- **On click of a closed item:**
+  1. Close every currently open item first (set its button `aria-expanded="false"` and hide its panel).
+  2. Then open the clicked item (set its button `aria-expanded="true"` and reveal its panel).
+- **On click of the currently open item:** close it (set `aria-expanded="false"`, hide panel). Result: zero items open — this is allowed and expected (clicking the open one toggles it shut).
+- **How only one stays open:** because opening always begins by closing all others, and the open state is tracked by a single source of truth (a class on the item and the `aria-expanded` on its button), there can never be more than one open item after any interaction. I will implement this by iterating over all items, removing the "open" class from all, then adding it to the clicked one (or none, if it was the one open).
+- **Animation:** height/visibility transition for a smooth expand/collapse; the collapse is not instant.
+- **State persistence:** purely transient (resets on reload); no need to remember across sessions.
+- **Accessibility link:** each button has `aria-expanded` and `aria-controls` pointing to its panel's `id`; the panel is a region that is only in the accessibility tree / focusable when expanded.
+
+## 5. ACCESSIBILITY CHECKLIST
+
+- **Theme toggle button:**
+  - `aria-label` describing the action and current state (e.g., "Switch to dark theme" / "Switch to light theme"), updated as the mode changes.
+  - It is a real `<button>`, so it is keyboard-operable (Enter/Space) and receives a visible focus ring.
+- **Hamburger / menu toggle (mobile):**
+  - `aria-label` (e.g., "Open menu" / "Close menu").
+  - `aria-expanded` ("true"/"false") reflecting whether the mobile nav panel is open.
+  - `aria-controls` pointing to the mobile nav panel's `id`.
+  - Keyboard-operable: it's a `<button>`; pressing Enter/Space toggles the panel. When open, focus can move into the links; Escape should close the menu and return focus to the toggle. Visible focus ring on the button.
+- **Nav links (desktop and mobile):**
+  - Standard `<a>` elements (natively keyboard-operable). In the mobile panel, they are reachable via Tab when the panel is open; the panel is hidden (not just visually) when closed so links aren't tabbable in the hidden state.
+- **FAQ accordion buttons:**
+  - Each question is a `<button>` with `aria-expanded` ("true"/"false") and `aria-controls` pointing to its answer panel's `id`.
+  - The answer panel is a `<div role="region">` (or content wrapper) whose `id` is the target of `aria-controls`; when collapsed it is hidden from the accessibility tree (e.g., `hidden` or `aria-hidden` + not focusable) so only the open answer's content is exposed.
+  - Keyboard-operable: Tab reaches each question button; Enter/Space toggles it. Focus order follows DOM order; the chevron/visual indicator is decorative (`aria-hidden="true"`).
+- **Primary CTA and pricing CTA buttons:**
+  - Real `<button>`/`<a>` with clear text labels ("Get Driftnote," "Start free," "Choose Pro"); no icon-only buttons without text or `aria-label`.
+- **Color/contrast:**
+  - Ensure ink-on-background and muted-on-background meet WCAG AA in both themes; accent-text meets AA on the accent in both themes; the focus ring color is high-contrast on both themes.
+- **Reduced motion:** respect `prefers-reduced-motion` by disabling/minimizing the accordion height animation and any transitions.
+- **Semantic structure:** use `<header>`, `<nav>`, `<main>`, `<section>` (with `aria-labelledby` referencing each section heading), `<footer>`; exactly one `<h1>` (hero), `<h2>` for section titles, `<h3>` for feature/pricing cards.
+- **Theme persistence:** the manual toggle overrides `prefers-color-scheme`; I'll store the user's explicit choice so it persists, while defaulting to the system preference when no explicit choice exists. The `color-scheme` property is set so form controls/scrollbars adapt.
+- **Focus management summary:** every interactive element (theme toggle, hamburger, nav links, FAQ buttons, CTA buttons) is a native button/link or has an equivalent, is reachable by Tab, and shows a consistent, high-contrast focus outline in both light and dark modes.

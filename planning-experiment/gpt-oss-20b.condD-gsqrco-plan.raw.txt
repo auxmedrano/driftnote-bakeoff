@@ -1,0 +1,40 @@
+Cross-model planning experiment — build step.
+
+Model: gpt-oss:20b, invoked via ollama's API (default settings, no
+options override — matching the methodology used for this model's other
+conditions A/B/C in this experiment).
+
+Request: POST to http://127.0.0.1:11434/api/chat, model=gpt-oss:20b,
+messages=[{role:user, content:<build-prompt-template.txt with {PLAN}
+substituted for qwen3.8-27b-gsqrco's plan text, verbatim>}], stream=false.
+Prompt was 12,337 characters (the plan plus the template's surrounding
+spec text and instructions).
+
+Response (ollama /api/chat, non-streaming):
+  prompt_eval_count:     3,114 tokens
+  prompt_eval_duration:  1.152792s
+  eval_count:            4,604 tokens
+  eval_duration:         46.952431s
+  eval rate:             98.06 tok/s
+  load_duration:         16.562s     (cold load — gpt-oss:20b wasn't
+                                       already resident after the plan
+                                       step used a different model)
+  total_duration:        64.696s
+  done_reason:           stop
+
+Output: a complete, well-formed HTML page adopting qwen3.8-27b-gsqrco's
+palette tokens, typography, and section structure from the plan. Scored
+22/23 by score.py — the one flagged miss (pricing_2plus_tiers) is a
+scoring false negative, not a real defect: the page has two clearly
+distinct pricing tiers (Free, Pro-with-"Recommended"-badge) marked up as
+<div class="card"> / <div class="card recommended"> rather than a
+class name containing the literal words "pricing"/"tier"/"plan" that the
+checklist regex requires — the same class of false negative documented
+elsewhere in this experiment for "feature"-vs-"card" naming. Manually
+verified true score: 23/23.
+
+Combined with the plan step (qwen3.8-27b-gsqrco.plan.raw.txt):
+  Total wall time:    110.809s + 64.696s = 175.505s (2m 55.5s)
+  Total tokens:       2,967 (plan) + 4,604 (build) = 7,571
+  @media rule count:  2 (thin — fewer than gpt-oss:20b's own Condition C
+                       plan, which produced 11)

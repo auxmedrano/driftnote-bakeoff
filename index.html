@@ -920,6 +920,17 @@ tr.hl td{background:var(--surface-2)}
     a genuinely different prompt producing a fresh sampling draw, not
     evidence that "planning" itself changes color choices.</p>
 
+    <h3 style="font-size:1rem; margin-top:32px">Does it matter who writes the plan?</h3>
+    <p class="planning__prose">Follow-up: instead of a model planning for
+    itself, <code>qwen3.8-27b-gsqrco</code> wrote the plan and
+    <code>gpt-oss:20b</code> built from it. The cross-model plan matched
+    gpt-oss:20b's own-plan checklist score (23/23) but took
+    <strong>~3.6&times; longer</strong> (2m55.5s vs. 49.0s) and produced
+    <strong>fewer</strong> responsive breakpoints (2 vs. 11) despite being
+    roughly 2&times; longer and more detailed. The page's color palette did
+    visibly adopt the planner's choices &mdash; style transferred, but
+    thoroughness didn't. Full write-up in the link below.</p>
+
     <p class="planning__more"><a href="planning-experiment/results.md">Full methodology, every prompt, every raw transcript, and the scoring-bug postmortem →</a></p>
   </div>
 </section>

@@ -257,7 +257,11 @@ workflow, scored against a fixed 23-item checklist. See
 [`planning-experiment/results.md`](planning-experiment/results.md).
 Headline finding: for `gpt-oss:20b`, an explicit written plan reached the
 same perfect score as heavy internal reasoning at ~5.5x less wall-clock
-time.
+time. A follow-up there also tests **cross-model planning** — having
+`qwen3.8-27b-gsqrco` write the plan and `gpt-oss:20b` build from it —
+which matched gpt-oss:20b's own-plan checklist score but was ~3.6x slower
+and produced *fewer* responsive breakpoints despite a longer, more
+detailed plan.
 
 ## Files
 

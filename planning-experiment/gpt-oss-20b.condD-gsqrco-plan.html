@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Driftnote – Local‑first note‑taking</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  /* Light theme tokens */
+  --background: #F6F4EF;
+  --surface: #FFFFFF;
+  --ink: #1B1E24;
+  --muted: #5C6470;
+  --border: #E2DDD3;
+  --accent: #2F7E5B;
+  --accent-text: #FFFFFF;
+  --accent-soft: #E4F0EA;
+  --focus-ring: #1B4F39;
+  color-scheme: light dark;
+}
+[data-theme="dark"] {
+  /* Dark theme tokens */
+  --background: #14161A;
+  --surface: #1C2026;
+  --ink: #EDEBE6;
+  --muted: #9AA3AF;
+  --border: #2C313A;
+  --accent: #4FA97E;
+  --accent-text: #0E1114;
+  --accent-soft: #1F2A24;
+  --focus-ring: #8FD3B0;
+}
+html, body {
+  margin:0; padding:0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--background);
+}
+a { color: var(--ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, .cta {
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+button:focus-visible, .cta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+header {
+  position: sticky; top:0; z-index:1000;
+  background: var(--surface);
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+header .container { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.logo { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; }
+nav ul { list-style:none; margin:0; padding:0; display:flex; gap:1rem; }
+nav a { font-weight:600; }
+.cta { background: var(--accent); color: var(--accent-text); border: none; }
+.cta:hover { opacity:0.9; }
+.theme-toggle, .menu-toggle {
+  background: none; border:none; font-size:1.25rem; padding:0.25rem;
+}
+.theme-toggle:focus-visible, .menu-toggle:focus-visible { outline:none; }
+.mobile-menu {
+  position:fixed; top:0; left:0; width:100%; height:100%; background:var(--surface);
+  transform:translateX(-100%); transition:transform 0.3s; padding-top:4rem; box-shadow:2px 0 5px rgba(0,0,0,.1);
+  z-index:999;
+}
+.mobile-menu.open { transform:translateX(0); }
+.mobile-menu nav { padding:1rem; }
+.mobile-menu nav a { display:block; margin:0.5rem 0; font-size:1.125rem; }
+.mobile-menu .theme-toggle { position:absolute; top:1rem; right:1rem; }
+section { padding:4rem 1.25rem; }
+section.hero { text-align:center; }
+section.hero h1 { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight:700; margin-bottom:0.75rem; }
+section.hero p { font-size:1.125rem; color:var(--muted); margin-bottom:1.5rem; }
+.features .cards, .pricing .cards {
+  display:grid; gap:1.5rem;
+}
+.features .cards { grid-template-columns: repeat(1,1fr); }
+.features .card { padding:1.5rem; background:var(--surface); border:1px solid var(--border); border-radius:0.375rem; text-align:center; }
+.features .card h3 { font-size:0.9375rem; font-weight:700; margin:0.75rem 0 0.5rem; }
+.features .card p { font-size:0.875rem; color:var(--muted); }
+.pricing .cards { grid-template-columns: repeat(1,1fr); }
+.pricing .card { padding:1.5rem; background:var(--surface); border:1px solid var(--border); border-radius:0.375rem; text-align:center; }
+.pricing .card.recommended { background:var(--accent-soft); border-color:var(--accent); }
+.pricing .card.recommended .badge { background:var(--accent); color:var(--accent-text); padding:0.25rem 0.5rem; border-radius:9999px; font-size:0.75rem; margin-bottom:0.75rem; display:inline-block; }
+.pricing .card h3 { font-size:1.25rem; font-weight:700; margin-bottom:0.5rem; }
+.pricing .card p { font-size:0.875rem; color:var(--muted); margin-bottom:1rem; }
+.pricing .cta { font-size:0.875rem; }
+.faq .accordion button {
+  width:100%; text-align:left; padding:1rem; background:var(--surface); border:1px solid var(--border); border-radius:0.375rem; margin-bottom:0.5rem; position:relative;
+}
+.faq .accordion button .chevron { position:absolute; right:1rem; top:50%; transform:translateY(-50%); transition:transform 0.3s; }
+.faq .accordion button[aria-expanded="true"] .chevron { transform:translateY(-50%) rotate(180deg); }
+.faq .accordion .answer { padding:0 1rem 1rem; color:var(--muted); }
+footer { background:var(--surface); padding:2rem 1.25rem; text-align:center; font-size:0.75rem; color:var(--muted); }
+@media (min-width:768px) {
+  nav ul { display:flex; }
+  .menu-toggle { display:none; }
+  .mobile-menu { display:none; }
+  header .container { flex-wrap:nowrap; }
+  section.hero { padding:6rem 1.25rem; }
+  .features .cards { grid-template-columns: repeat(3,1fr); }
+  .pricing .cards { grid-template-columns: repeat(2,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition:none !important; animation:none !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <a href="#" class="logo">Driftnote</a>
+    <nav aria-label="Main navigation">
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <div>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Switch to dark theme">🌙</button>
+      <a href="#" class="cta">Get Driftnote</a>
+    </div>
+  </div>
+</header>
+
+<div id="mobile-menu" class="mobile-menu" hidden>
+  <nav aria-label="Mobile navigation">
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+  <button id="theme-toggle-mobile" class="theme-toggle" aria-label="Switch to dark theme">🌙</button>
+</div>
+
+<button id="menu-toggle" class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">☰</button>
+
+<main>
+  <section id="hero" class="hero">
+    <h1>Take your notes, wherever you drift.</h1>
+    <p>Write, organize, and sync locally. No cloud, no data loss, just your thoughts on paper.</p>
+    <a href="#" class="cta">Get Driftnote</a>
+  </section>
+
+  <section id="features" class="features">
+    <h2>Features</h2>
+    <div class="cards">
+      <div class="card">
+        <span style="font-size:3rem;">🗒️</span>
+        <h3>Rich Markdown</h3>
+        <p>Format your notes with Markdown, tables, and code blocks.</p>
+      </div>
+      <div class="card">
+        <span style="font-size:3rem;">🔒</span>
+        <h3>Local‑first</h3>
+        <p>All data lives on your device. Sync only when you choose.</p>
+      </div>
+      <div class="card">
+        <span style="font-size:3rem;">⚙️</span>
+        <h3>Custom Themes</h3>
+        <p>Switch between light, dark, or your own color palette.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="pricing">
+    <h2>Pricing</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Free</h3>
+        <p>All core features available at no cost.</p>
+        <a href="#" class="cta">Start free</a>
+      </div>
+      <div class="card recommended">
+        <span class="badge">Recommended</span>
+        <h3>Pro</h3>
+        <p>Advanced tools for power users.</p>
+        <a href="#" class="cta">Choose Pro</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="faq">
+    <h2>FAQ</h2>
+    <div class="accordion" aria-label="Frequently Asked Questions">
+      <button aria-expanded="false" aria-controls="faq1" id="faq1">
+        What happens to my notes if I uninstall the app? <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      <div id="faq1" role="region" aria-labelledby="faq1" hidden class="answer">
+        <p>All notes are stored locally. Uninstalling deletes them from your device, but you can export or sync before doing so.</p>
+      </div>
+
+      <button aria-expanded="false" aria-controls="faq2" id="faq2">
+        Can I sync notes across devices? <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      <div id="faq2" role="region" aria-labelledby="faq2" hidden class="answer">
+        <p>Sync is optional. When enabled, notes are transferred over a secure local network connection.</p>
+      </div>
+
+      <button aria-expanded="false" aria-controls="faq3" id="faq3">
+        Is my data encrypted? <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      <div id="faq3" role="region" aria-labelledby="faq3" hidden class="answer">
+        <p>All data is encrypted at rest using AES-256. The key is stored in your device’s secure enclave.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>© 2026 Driftnote. All rights reserved.</p>
+</footer>
+
+<script>
+(() => {
+  // Theme handling
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('theme-toggle');
+  const themeToggleMobile = document.getElementById('theme-toggle-mobile');
+  const menuToggle = document.getElementById('menu-toggle');
+  const mobileMenu = document.getElementById('mobile-menu');
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      themeToggle.setAttribute('aria-label', 'Switch to light theme');
+      themeToggleMobile.setAttribute('aria-label', 'Switch to light theme');
+      themeToggle.textContent = '☀️';
+      themeToggleMobile.textContent = '☀️';
+    } else {
+      root.removeAttribute('data-theme');
+      themeToggle.setAttribute('aria-label', 'Switch to dark theme');
+      themeToggleMobile.setAttribute('aria-label', 'Switch to dark theme');
+      themeToggle.textContent = '🌙';
+      themeToggleMobile.textContent = '🌙';
+    }
+  }
+
+  const storedTheme = localStorage.getItem('theme');
+  if (storedTheme) {
+    applyTheme(storedTheme);
+  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  }
+
+  function toggleTheme() {
+    const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const newTheme = current === 'dark' ? 'light' : 'dark';
+    applyTheme(newTheme);
+    localStorage.setItem('theme', newTheme);
+  }
+
+  themeToggle.addEventListener('click', toggleTheme);
+  themeToggleMobile.addEventListener('click', toggleTheme);
+
+  // Mobile menu handling
+  function toggleMenu() {
+    const open = menuToggle.getAttribute('aria-expanded') === 'true';
+    if (open) {
+      menuToggle.setAttribute('aria-expanded', 'false');
+      mobileMenu.classList.remove('open');
+      mobileMenu.setAttribute('hidden', '');
+    } else {
+      menuToggle.setAttribute('aria-expanded', 'true');
+      mobileMenu.classList.add('open');
+      mobileMenu.removeAttribute('hidden');
+    }
+  }
+
+  menuToggle.addEventListener('click', toggleMenu);
+  // Close menu on escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+      toggleMenu();
+      menuToggle.focus();
+    }
+  });
+
+  // FAQ accordion
+  const faqButtons = document.querySelectorAll('.accordion button');
+  faqButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      faqButtons.forEach(b => {
+        b.setAttribute('aria-expanded', 'false');
+        document.getElementById(b.getAttribute('aria-controls')).hidden = true;
+      });
+      if (!expanded) {
+        btn.setAttribute('aria-expanded', 'true');
+        document.getElementById(btn.getAttribute('aria-controls')).hidden = false;
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
