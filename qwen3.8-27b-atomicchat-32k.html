@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driftnote — Notes that live on you</title>
+<meta name="description" content="Driftnote is a local-first notebook. Offline by default, plain .md on your disk, encrypted sync only when you want it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 3h10l4 4v14H5z' fill='%23fbf8f2' stroke='%23211d16' stroke-width='1.6'/%3E%3Cpath d='M15 3v4h4' fill='none' stroke='%23211d16' stroke-width='1.6'/%3E%3Cpath d='M8 12h8M8 16h5' stroke='%230e7a68' stroke-width='1.8'/%3E%3C/svg%3E">
+<script>
+(function(){
+  var t=null; try{ t = localStorage.getItem('dn-theme'); }catch(e){}
+  var dark = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = (t || (dark ? 'dark' : 'light'));
+  document.documentElement.classList.add('js');
+})();
+</script>
+<style>
+/* ============ tokens ============ */
+:root{
+  --bg:#f6f2ea;        --bg-2:#efe9dd;
+  --surface:#faf7f0;   --surface-2:#fffdf7;
+  --ink:#221e17;       --ink-2:#5c564a;    --ink-3:#8b8375;
+  --line:#dcd2c0;      --line-2:#e7dfd0;
+  --accent:#0e7a68;    --accent-2:#0a5c4e;  --accent-ink:#f1faf7;
+  --accent-sh:rgba(14,122,104,.30);
+  --hl:#ffd95e;        --hl-ink:#3a2f08;
+  --shadow:0 10px 28px rgba(70,58,32,.12);
+  --shadow-lg:0 22px 54px rgba(70,58,32,.18);
+  --noise-o:.05;
+  --font-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#101413;        --bg-2:#151b19;
+  --surface:#171e1c;   --surface-2:#1e2624;
+  --ink:#e9e4d8;       --ink-2:#a8a494;    --ink-3:#757263;
+  --line:#2b3430;      --line-2:#232b28;
+  --accent:#45d3b8;    --accent-2:#7ce0cb;  --accent-ink:#03211b;
+  --accent-sh:rgba(69,211,184,.28);
+  --hl:#e9c562;        --hl-ink:#2c2410;
+  --shadow:0 10px 28px rgba(0,0,0,.45);
+  --shadow-lg:0 22px 54px rgba(0,0,0,.55);
+  --noise-o:.07;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101413;        --bg-2:#151b19;
+    --surface:#171e1c;   --surface-2:#1e2624;
+    --ink:#e9e4d8;       --ink-2:#a8a494;    --ink-3:#757263;
+    --line:#2b3430;      --line-2:#232b28;
+    --accent:#45d3b8;    --accent-2:#7ce0cb;  --accent-ink:#03211b;
+    --accent-sh:rgba(69,211,184,.28);
+    --hl:#e9c562;        --hl-ink:#2c2410;
+    --shadow:0 10px 28px rgba(0,0,0,.45);
+    --shadow-lg:0 22px 54px rgba(0,0,0,.55);
+    --noise-o:.07;
+  }
+}
+
+/* ============ base ============ */
+*,*::before,*::after{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+@media (prefers-reduced-motion: no-preference){ html{ scroll-behavior:smooth; } }
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font-body); font-size:16px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .3s ease, color .3s ease;
+}
+body::after{ /* paper grain */
+  content:""; position:fixed; inset:0; z-index:200; pointer-events:none;
+  opacity:var(--noise-o);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+img,svg{ display:block; max-width:100%; }
+a{ color:var(--accent); }
+button{ font:inherit; color:inherit; }
+mark{ background:var(--hl); color:var(--hl-ink); padding:0 .18em; border-radius:3px; }
+code{ font-family:var(--font-mono); font-size:.86em; background:var(--bg-2); border:1px solid var(--line-2); padding:.1em .4em; border-radius:6px; }
+::selection{ background:var(--hl); color:var(--hl-ink); }
+:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+.wrap{ max-width:1160px; margin-inline:auto; padding-inline:clamp(1.15rem,4.5vw,2.25rem); }
+section{ scroll-margin-top:84px; }
+.skip{ position:absolute; left:1rem; top:-3.2rem; z-index:300; background:var(--ink); color:var(--bg); padding:.6em 1em; border-radius:8px; font-weight:600; text-decoration:none; transition:top .2s ease; }
+.skip:focus{ top:1rem; }
+
+/* ============ type utilities ============ */
+.eyebrow{
+  font-family:var(--font-mono); font-size:.72rem; font-weight:700;
+  letter-spacing:.17em; text-transform:uppercase; color:var(--accent);
+  display:inline-flex; align-items:center; gap:.6em; margin:0 0 1rem;
+}
+.eyebrow::before{ content:""; width:8px; height:8px; background:var(--accent); transform:rotate(45deg); flex:none; }
+.sec-title{
+  font-family:var(--font-display); font-weight:600;
+  font-size:clamp(1.85rem,3.6vw,2.7rem); line-height:1.08; letter-spacing:-.015em;
+  margin:0 0 .85rem;
+}
+.sec-sub{ color:var(--ink-2); font-size:1.02rem; line-height:1.65; max-width:52ch; margin:0; }
+.sec-head{ margin-bottom:clamp(2rem,4.5vw,3.2rem); }
+
+.btn{
+  display:inline-flex; align-items:center; gap:.55em;
+  font-weight:650; font-size:.95rem; line-height:1; text-decoration:none; cursor:pointer;
+  padding:.85em 1.4em; border-radius:10px; border:1px solid transparent;
+  transition:transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.btn:active{ transform:translateY(1px) scale(.99); }
+.btn-primary{ background:var(--accent); color:var(--accent-ink); box-shadow:0 6px 18px var(--accent-sh); }
+.btn-primary:hover{ transform:translateY(-2px); box-shadow:0 10px 24px var(--accent-sh); }
+.btn-ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+.btn-ghost:hover{ transform:translateY(-2px); border-color:var(--ink-3); background:var(--bg-2); }
+.btn-sm{ padding:.62em 1.05em; font-size:.85rem; border-radius:9px; }
+.arrow{ transition:transform .18s ease; }
+.btn:hover .arrow{ transform:translateX(3px); }
+
+/* ============ header ============ */
+.site-header{
+  position:sticky; top:0; z-index:120; background:var(--bg);
+  border-bottom:1px solid transparent; transition:border-color .25s ease, box-shadow .25s ease, background-color .3s ease;
+}
+.site-header.scrolled{ border-color:var(--line); box-shadow:0 10px 28px rgba(0,0,0,.07); }
+.header-in{ display:flex; align-items:center; gap:1rem; height:64px; }
+.brand{ display:inline-flex; align-items:center; gap:.55rem; text-decoration:none; color:var(--ink); flex:none; }
+.brand svg{ width:24px; height:24px; }
+.brand .wm{ font-family:var(--font-display); font-weight:600; font-size:1.22rem; letter-spacing:-.01em; }
+.nav{ flex:1; display:flex; justify-content:flex-end; }
+.nav-in{ display:flex; align-items:center; gap:clamp(1rem,2vw,1.7rem); }
+.nav-a{
+  color:var(--ink-2); text-decoration:none; font-size:.92rem; font-weight:550;
+  padding:.35em 0; position:relative; transition:color .18s ease;
+}
+.nav-a::after{ content:""; position:absolute; left:0; right:100%; bottom:-2px; height:2px; background:var(--accent); transition:right .22s ease; }
+.nav-a:hover, .nav-a[aria-current]{ color:var(--ink); }
+.nav-a:hover::after{ right:0; }
+.head-tools{ display:flex; align-items:center; gap:.55rem; flex:none; }
+.icon-btn{
+  width:38px; height:38px; display:grid; place-items:center; cursor:pointer;
+  background:transparent; border:1px solid var(--line); border-radius:10px; color:var(--ink);
+  transition:background-color .18s ease, transform .18s ease, border-color .18s ease;
+}
+.icon-btn:hover{ background:var(--bg-2); transform:translateY(-1px); }
+.icon-btn svg{ width:18px; height:18px; }
+:root[data-theme="dark"] .i-sun{ display:none; }
+:root[data-theme="light"] .i-moon{ display:none; }
+.burger{
+  width:38px; height:38px; display:none; flex-direction:column; justify-content:center; align-items:center; gap:4px;
+  background:transparent; border:1px solid var(--line); border-radius:10px; cursor:pointer;
+}
+.burger span{ width:18px; height:2px; background:var(--ink); border-radius:2px; transition:transform .28s ease, opacity .2s ease; }
+.burger[aria-expanded="true"] span:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+.burger[aria-expanded="true"] span:nth-child(2){ opacity:0; }
+.burger[aria-expanded="true"] span:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+@media (max-width:767px){
+  .burger{ display:flex; }
+  .nav{ position:absolute; top:100%; left:0; right:0; flex:none; justify-content:stretch;
+        display:grid; grid-template-rows:0fr; transition:grid-template-rows .32s ease; }
+  .nav.open{ grid-template-rows:1fr; box-shadow:0 24px 40px rgba(0,0,0,.12); }
+  .nav-in{ overflow:hidden; min-height:0; flex-direction:column; align-items:stretch; gap:0;
+           background:var(--surface); border-top:1px solid var(--line-2); border-bottom:1px solid var(--line); }
+  .nav-a{ display:block; padding:.95rem clamp(1.15rem,4.5vw,2.25rem); border-bottom:1px solid var(--line-2); font-size:1rem; }
+  .nav-a::after{ display:none; }
+  .nav-in .btn{ margin:.9rem clamp(1.15rem,4.5vw,2.25rem) .2rem; justify-content:center; }
+  .nav-in .btn + .btn{ display:none; }
+}
+@media (min-width:768px){ .nav{ position:static; } }
+
+/* ============ hero ============ */
+.hero{ padding-block:clamp(2.6rem,7vw,5.2rem) clamp(3rem,7vw,5rem); overflow:hidden; position:relative;
+  background:radial-gradient(52rem 30rem at 78% 12%, var(--accent-sh), transparent 62%) , var(--bg);
+}
+.hero-grid{ display:grid; gap:clamp(2.4rem,5vw,3.5rem); align-items:center; }
+@media (min-width:980px){ .hero-grid{ grid-template-columns:1.05fr .95fr; } }
+.hero-h{
+  font-family:var(--font-display); font-weight:600;
+  font-size:clamp(2.55rem,7.2vw,4.5rem); line-height:1.03; letter-spacing:-.02em; margin:0 0 1.1rem;
+}
+.h-line{ display:block; overflow:hidden; padding-bottom:.06em; margin-bottom:-.06em; }
+.js .h-line > span{ display:inline-block; transform:translateY(112%); transition:transform .95s cubic-bezier(.19,.75,.22,1); transition-delay:var(--ld,0s); }
+.js body.loaded .h-line > span{ transform:none; }
+.hl-word{
+  font-style:italic; color:var(--accent);
+  background:linear-gradient(120deg,var(--hl),var(--hl)) left 88% / 100% .4em no-repeat;
+  padding:0 .08em;
+}
+.scr{ color:var(--ink-3); }
+.hero-sub{ color:var(--ink-2); font-size:clamp(1rem,1.6vw,1.13rem); line-height:1.65; max-width:48ch; margin:0 0 1.7rem; }
+.hero-cta{ display:flex; flex-wrap:wrap; gap:.8rem; margin-bottom:1.2rem; }
+.hero-meta{ font-family:var(--font-mono); font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3); margin:0; }
+
+/* drifting note cluster */
+.drift{ position:relative; z-index:1; height:430px; }
+@media (min-width:980px){ .drift{ height:520px; } }
+.trail{ position:absolute; inset:0; width:100%; height:100%; z-index:0; }
+.trail path{ animation:dash-drift 16s linear infinite; }
+@keyframes dash-drift{ to{ stroke-dashoffset:-260; } }
+.dp{ position:absolute; will-change:transform; }
+.dp-1{ top:0; right:1%; width:60%; z-index:1; --rot:3.5deg; --depth:7; }
+.dp-2{ top:25%; left:0; width:55%; z-index:2; --rot:-4.5deg; --depth:13; }
+.dp-3{ bottom:0; left:6%; width:80%; z-index:3; --rot:-1.25deg; --depth:20; }
+.note{
+  position:relative; background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
+  box-shadow:var(--shadow); transform:rotate(var(--rot));
+  font-family:var(--font-mono); font-size:.8rem; line-height:1.65; color:var(--ink);
+  animation:bob 6.5s ease-in-out infinite alternate;
+}
+.dp-1 .note{ animation-duration:7.8s; animation-delay:-2s; }
+.dp-2 .note{ animation-duration:8.6s; animation-delay:-4s; }
+@keyframes bob{ from{ transform:rotate(var(--rot)) translateY(-3px); } to{ transform:rotate(var(--rot)) translateY(6px); } }
+.note--back::before,.note--mid::before{
+  content:""; position:absolute; top:-9px; left:50%; width:62px; height:17px; transform:translateX(-50%) rotate(-2.5deg);
+  background:var(--accent); opacity:.85; border-radius:2px;
+}
+.note--mid::before{ background:var(--hl); transform:translateX(-50%) rotate(2deg); }
+.np{ display:flex; justify-content:space-between; align-items:center; gap:.6rem; padding:.7rem .9rem; border-bottom:1px dashed var(--line); color:var(--ink-3); font-size:.68rem; letter-spacing:.05em; }
+.np .chip{ color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:.15em .6em; font-weight:700; flex:none; }
+.note-title{ font-weight:700; color:var(--ink); font-size:.92rem; padding:.7rem .95rem 0; letter-spacing:-.01em; }
+.nb{ white-space:pre-wrap; padding:.35rem .95rem .4rem; min-height:9.2em; font-size:.78rem; }
+.caret{ display:inline-block; width:2px; height:1em; background:var(--accent); vertical-align:-.12em; animation:blink 1.05s steps(1) infinite; }
+@keyframes blink{ 50%{ opacity:0; } }
+.note-f{ display:flex; align-items:center; gap:.5em; padding:.55rem .95rem .8rem; border-top:1px dashed var(--line); color:var(--ink-3); font-size:.66rem; letter-spacing:.06em; }
+.dot{ width:7px; height:7px; border-radius:50%; background:var(--accent); flex:none; }
+.boat{ position:absolute; top:-16px; left:-24px; z-index:4; filter:drop-shadow(0 8px 14px rgba(0,0,0,.14));
+       animation:bob2 5s ease-in-out infinite alternate; }
+@keyframes bob2{ from{ transform:translateY(-3px) rotate(-3deg);} to{ transform:translateY(4px) rotate(3deg);} }
+
+/* ============ ticker ============ */
+.ticker{ background:var(--bg-2); border-block:1px solid var(--line); overflow:hidden; }
+.ticker-track{ display:flex; width:max-content; animation:marquee 30s linear infinite; }
+.ticker:hover .ticker-track{ animation-play-state:paused; }
+.ticker-group{ display:flex; align-items:center; padding-block:.72rem; }
+.ticker-group span{ font-family:var(--font-mono); font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-2); white-space:nowrap; padding-inline:1.4rem; position:relative; }
+.ticker-group span::after{ content:"✳"; position:absolute; right:-7px; color:var(--accent); }
+@keyframes marquee{ to{ transform:translateX(-50%); } }
+
+/* ============ features ============ */
+.features{ padding-block:clamp(3.6rem,8vw,6.2rem); }
+.fgrid{ display:grid; gap:18px; grid-template-columns:1fr; }
+@media (min-width:720px){ .fgrid{ grid-template-columns:repeat(3,1fr); } }
+.feat{
+  position:relative; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  padding:1.45rem 1.35rem 1.5rem;
+  transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease, background-color .3s ease;
+}
+.feat:hover{ transform:translateY(-4px); box-shadow:var(--shadow); border-color:var(--accent); }
+.feat .tag{ position:absolute; top:1.15rem; right:1.2rem; font-family:var(--font-mono); font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); }
+.ficon{
+  width:42px; height:42px; display:grid; place-items:center; margin-bottom:1rem;
+  background:var(--bg-2); border:1px solid var(--line-2); border-radius:11px; color:var(--accent);
+  transition:transform .22s ease, background-color .3s ease;
+}
+.feat:hover .ficon{ transform:translateY(-2px) rotate(-4deg); }
+.ficon svg{ width:21px; height:21px; }
+.feat h3{ margin:0 0 .45rem; font-size:1.06rem; font-weight:650; letter-spacing:-.01em; }
+.feat p{ margin:0; color:var(--ink-2); font-size:.92rem; line-height:1.62; }
+
+/* ============ pricing ============ */
+.pricing{ background:var(--bg-2); border-block:1px solid var(--line); padding-block:clamp(3.6rem,8vw,6.2rem); }
+.plans{ display:grid; gap:22px; max-width:880px; margin-inline:auto; grid-template-columns:1fr; align-items:stretch; }
+@media (min-width:640px){ .plans{ grid-template-columns:1fr 1fr; } }
+.plan{
+  position:relative; background:var(--surface); border:1px solid var(--line); border-radius:16px;
+  padding:1.8rem 1.6rem 1.7rem; display:flex; flex-direction:column;
+  transition:transform .22s ease, box-shadow .22s ease, background-color .3s ease;
+}
+.plan:hover{ transform:translateY(-4px); box-shadow:var(--shadow); }
+.plan-name{ font-family:var(--font-display); font-weight:600; font-size:1.3rem; margin:0 0 .3rem; }
+.plan-desc{ color:var(--ink-2); font-size:.9rem; margin:0 0 1.3rem; }
+.price{ display:flex; align-items:baseline; gap:.45rem; margin-bottom:1.2rem; }
+.price .num{ font-family:var(--font-display); font-size:2.9rem; font-weight:600; letter-spacing:-.02em; line-height:1; }
+.price .per{ font-family:var(--font-mono); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); }
+.ticks{ list-style:none; margin:0 0 1.6rem; padding:0; display:grid; gap:.55rem; }
+.ticks li{ display:flex; gap:.65em; align-items:flex-start; font-size:.92rem; color:var(--ink-2); }
+.ticks li::before{ content:"✓"; font-family:var(--font-mono); font-weight:700; color:var(--accent); flex:none; margin-top:.05em; }
+.ticks li b{ color:var(--ink); font-weight:650; }
+.plan .btn{ margin-top:auto; justify-content:center; }
+.plan--pro{ border:2px solid var(--accent); box-shadow:var(--shadow-lg); }
+@media (min-width:640px){ .plan--pro{ transform:translateY(-8px); } .plan--pro:hover{ transform:translateY(-12px); } }
+.plan-badge{
+  position:absolute; top:-14px; left:1.5rem; background:var(--accent); color:var(--accent-ink);
+  font-family:var(--font-mono); font-size:.66rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+  padding:.45em 1em; border-radius:999px; box-shadow:0 4px 12px var(--accent-sh);
+}
+.plan-foot{ margin:1.4rem auto 0; font-family:var(--font-mono); font-size:.72rem; letter-spacing:.05em; color:var(--ink-3); text-align:center; }
+
+/* ============ faq ============ */
+.faq{ padding-block:clamp(3.6rem,8vw,6.2rem); }
+.faq-list{ max-width:760px; margin-inline:auto; }
+.faq-item{ border-bottom:1px solid var(--line); }
+.faq-item:first-child{ border-top:1px solid var(--line); }
+.faq-q{
+  width:100%; display:flex; justify-content:space-between; align-items:center; gap:1rem;
+  background:none; border:0; cursor:pointer; text-align:left;
+  padding:1.05rem .25rem; font-size:1.02rem; font-weight:620; color:var(--ink);
+  transition:color .18s ease;
+}
+.faq-q:hover{ color:var(--accent); }
+.chev{ flex:none; width:22px; height:22px; color:var(--ink-3); transition:transform .3s ease, color .3s ease; }
+.faq-item.open .chev{ transform:rotate(180deg); color:var(--accent); }
+.faq-a{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .34s cubic-bezier(.2,.7,.3,1); }
+.faq-item.open .faq-a{ grid-template-rows:1fr; }
+.faq-a-in{ overflow:hidden; min-height:0; }
+.faq-a-in p{ margin:0 0 1.15rem; padding:0 .25rem; color:var(--ink-2); font-size:.95rem; line-height:1.7; max-width:62ch; }
+
+/* ============ footer ============ */
+.site-footer{ background:var(--bg-2); border-top:1px solid var(--line); padding-block:3.2rem 2rem; }
+.foot-grid{ display:grid; gap:2.2rem; margin-bottom:2.6rem; }
+@media (min-width:720px){ .foot-grid{ grid-template-columns:1.7fr 1fr 1fr; } }
+.foot-brand .brand{ margin-bottom:.9rem; }
+.foot-brand p{ color:var(--ink-2); font-size:.92rem; line-height:1.6; max-width:32ch; margin:0 0 1rem; }
+.foot-mono{ font-family:var(--font-mono); font-size:.7rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3); }
+.foot-h{ font-family:var(--font-mono); font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-3); margin:0 0 1rem; }
+.foot-col ul{ list-style:none; margin:0; padding:0; display:grid; gap:.6rem; }
+.foot-col a{ color:var(--ink-2); text-decoration:none; font-size:.92rem; transition:color .15s ease; }
+.foot-col a:hover{ color:var(--accent); }
+.foot-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:1rem 1.6rem; justify-content:space-between;
+           border-top:1px solid var(--line); padding-top:1.4rem;
+           font-family:var(--font-mono); font-size:.72rem; color:var(--ink-3); }
+.status{ display:inline-flex; align-items:center; gap:.55em; }
+.pulse{ width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 0 var(--accent); animation:pulse 2.4s ease-out infinite; }
+@keyframes pulse{ 70%{ box-shadow:0 0 0 8px transparent; } 100%{ box-shadow:0 0 0 0 transparent; } }
+
+/* ============ reveals ============ */
+.js [data-reveal]{ opacity:0; transform:translateY(20px); transition:opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay:var(--rd,0s); }
+.js [data-reveal].in{ opacity:1; transform:none; }
+.stagger > *:nth-child(1){ --rd:0s; } .stagger > *:nth-child(2){ --rd:.07s; }
+.stagger > *:nth-child(3){ --rd:.14s; } .stagger > *:nth-child(4){ --rd:.21s; }
+.stagger > *:nth-child(5){ --rd:.28s; } .stagger > *:nth-child(6){ --rd:.35s; }
+
+/* ============ reduced motion ============ */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{ animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important; }
+  .js .h-line > span{ transform:none; }
+  .js [data-reveal]{ opacity:1; transform:none; }
+  .ticker-track{ animation:none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap header-in">
+    <a class="brand" href="#top" aria-label="Driftnote — home">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 3h10l4 4v14H5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M15 3v4h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M8 12h8M8 16h5" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span class="wm">Driftnote</span>
+    </a>
+
+    <nav class="nav" id="mainNav" aria-label="Primary">
+      <div class="nav-in">
+        <a class="nav-a" href="#features">Features</a>
+        <a class="nav-a" href="#pricing">Pricing</a>
+        <a class="nav-a" href="#faq">FAQ</a>
+        <a class="btn btn-primary btn-sm" href="#pricing">Download free <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </nav>
+
+    <div class="head-tools">
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to dark mode">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/>
+        </svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>
+        </svg>
+      </button>
+      <button class="burger" id="menuBtn" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Local-first · No account · No cloud required</p>
+        <h1 class="hero-h" id="hero-h">
+          <span class="h-line"><span style="--ld:0s">Notes that live</span></span>
+          <span class="h-line"><span style="--ld:.14s"><em class="hl-word" id="hlWord">on you.</em></span></span>
+        </h1>
+        <p class="hero-sub">Driftnote is a fast, local-first notebook — offline from the first keystroke, plain <code>.md</code> on your disk, and end-to-end encrypted sync only when <em>you</em> say so.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#pricing">Download free <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#features">See how it works</a>
+        </div>
+        <p class="hero-meta">4 MB · macOS / Windows / Linux · MIT core</p>
+      </div>
+
+      <div class="drift" id="drift" aria-hidden="true">
+        <svg class="trail" viewBox="0 0 520 520" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-30 430 C 130 340, 40 220, 210 190 S 470 90, 590 40"
+                fill="none" stroke="var(--ink-3)" stroke-width="1.4" stroke-dasharray="3 10" opacity=".55"/>
+        </svg>
+
+        <svg class="boat" width="56" height="38" viewBox="0 0 56 38" aria-hidden="true">
+          <path d="M8 22h40l-8 12H16z" fill="var(--surface-2)" stroke="var(--ink-2)" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M28 4v16H13z" fill="var(--hl)" stroke="var(--ink-2)" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M28 4v16h15" fill="var(--surface-2)" stroke="var(--ink-2)" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+
+        <div class="dp dp-1">
+          <article class="note note--back">
+            <div class="np"><span>~/notes/grocery.md</span><span class="chip">local</span></div>
+            <p style="margin:0; padding:.4rem .95rem 1rem;">basil ×2, pine nuts, lemon — the <mark>good</mark> lemon, parmesan shaved thin</p>
+          </article>
+        </div>
+
+        <div class="dp dp-2">
+          <article class="note note--mid">
+            <div class="np"><span>~/notes/today.md</span><span class="chip">local</span></div>
+            <p style="margin:0; padding:.4rem .95rem 1rem;">
+10:30 call the framer<br>
+14:00 review PR #482<br>
+<span style="color:var(--accent); font-weight:700;">✓</span>&nbsp; demo to the team</p>
+          </article>
+        </div>
+
+        <div class="dp dp-3">
+          <article class="note note--front">
+            <header class="np"><span>~/notes/<span id="noteTitle">standup — friday</span>.md</span><span class="chip">local</span></header>
+            <h2 class="note-title" id="noteHeading" style="font-family:var(--font-mono); font-size:.92rem; margin:0;">standup — friday</h2>
+            <div class="nb"><span id="noteText"></span><span class="caret" id="noteCaret"></span></div>
+            <footer class="note-f"><span class="dot"></span><span>saved locally · just now</span></footer>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TICKER ============ -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span>Plain-text .md files</span><span>Offline by default</span><span>E2E-encrypted sync</span>
+        <span>38 ms cold start</span><span>100% local search</span><span>No account</span>
+        <span>No telemetry</span><span>Export everything</span>
+      </div>
+      <div class="ticker-group" aria-hidden="true">
+        <span>Plain-text .md files</span><span>Offline by default</span><span>E2E-encrypted sync</span>
+        <span>38 ms cold start</span><span>100% local search</span><span>No account</span>
+        <span>No telemetry</span><span>Export everything</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="features" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <header class="sec-head" data-reveal>
+        <p class="eyebrow">01 · Why drift</p>
+        <h2 class="sec-title" id="features-h">Close to your hands.<br>Far from the cloud.</h2>
+        <p class="sec-sub">Six things Driftnote does well — and one thing it refuses to do for you: hold your words hostage.</p>
+      </header>
+
+      <div class="fgrid stagger">
+        <article class="feat" data-reveal>
+          <span class="tag">core</span>
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z"/></svg></div>
+          <h3>Instant, offline first</h3>
+          <p>Cold start in 38 ms. Every keystroke lands on your disk before it lands anywhere else — the network is a courtesy, never a dependency.</p>
+        </article>
+
+        <article class="feat" data-reveal>
+          <span class="tag">files</span>
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg></div>
+          <h3>Plain text, forever</h3>
+          <p>Your notes are <code>.md</code> files in a folder you choose. Read them in Driftnote, VS Code, or a text editor in twenty years.</p>
+        </article>
+
+        <article class="feat" data-reveal>
+          <span class="tag">privacy</span>
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><path d="M12 14.5v2.5"/></svg></div>
+          <h3>Sync, on your terms</h3>
+          <p>Opt-in, end-to-end encrypted sync between your own devices. Keys are generated on your machine and never leave it.</p>
+        </article>
+
+        <article class="feat" data-reveal>
+          <span class="tag">search</span>
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/></svg></div>
+          <h3>Search at thought speed</h3>
+          <p>A local index over everything you've ever written. Fifty thousand notes in, answers still arrive before the key lifts.</p>
+        </article>
+
+        <article class="feat" data-reveal>
+          <span class="tag">graph</span>
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="6" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="m6.8 8 4 7.7M17.2 7.8 13 16M8 6.2h8"/></svg></div>
+          <h3>The drift, visualized</h3>
+          <p>Linked notes form a map. Follow the thread between a grocery list and the essay it accidentally became.</p>
+        </article>
+
+        <article class="feat" data-reveal>
+          <span class="tag">flow</span>
+          <div class="ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5A2.5 2.5 0 1 0 6.5 7H9v10H6.5A2.5 2.5 0 1 0 9 19.5h6a2.5 2.5 0 1 0 2.5-3H15V7h2.5a2.5 2.5 0 1 0-2.5-2.5H9Z"/></svg></div>
+          <h3>Keyboard-first</h3>
+          <p>Every action has a shortcut, and <code>⌘K</code> opens the palette. The mouse is for people who are lost.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRICING ============ -->
+  <section class="pricing" id="pricing" aria-labelledby="pricing-h">
+    <div class="wrap">
+      <header class="sec-head" data-reveal style="text-align:center; margin-inline:auto;">
+        <p class="eyebrow" style="justify-content:center;">02 · Pricing</p>
+        <h2 class="sec-title" id="pricing-h">Free to keep. Once to own.</h2>
+        <p class="sec-sub" style="margin-inline:auto;">No subscriptions, no per-seat fees, no metered words. Pick your side of the desk.</p>
+      </header>
+
+      <div class="plans stagger">
+        <article class="plan" data-reveal>
+          <h3 class="plan-name">Free</h3>
+          <p class="plan-desc">The full local experience, nothing held back.</p>
+          <p class="price"><span class="num">$0</span><span class="per">forever</span></p>
+          <ul class="ticks">
+            <li><span><b>Unlimited</b> notes &amp; notebooks</span></li>
+            <li>Instant offline search</span></li>
+            <li>Every platform — Mac, Windows, Linux</li>
+            <li>Plain-text export, always</li>
+          </ul>
+          <a class="btn btn-ghost" href="#faq">Download free</a>
+        </article>
+
+        <article class="plan plan--pro" data-reveal aria-label="Pro plan, recommended">
+          <span class="plan-badge">Recommended</span>
+          <h3 class="plan-name">Pro</h3>
+          <p class="plan-desc">For notes that live on more than one machine.</p>
+          <p class="price"><span class="num">$39</span><span class="per">one-time · lifetime</span></p>
+          <ul class="ticks">
+            <li><span><b>Everything in Free</b></span></li>
+            <li>E2E-encrypted sync (opt-in)</li>
+            <li>30-day version history &amp; restore</li>
+            <li>Note graph &amp; backlinks</li>
+            <li>Lifetime updates, no seat fees</li>
+          </ul>
+          <a class="btn btn-primary" href="#faq">Get Pro <span class="arrow" aria-hidden="true">→</span></a>
+        </article>
+      </div>
+      <p class="plan-foot">Pro is a one-time purchase — you buy the right, not the hours. Students: write to hello@driftnote.app.</p>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="faq" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <header class="sec-head" data-reveal style="text-align:center;">
+        <p class="eyebrow" style="justify-content:center;">03 · FAQ</p>
+        <h2 class="sec-title" id="faq-h">Asked often, answered honestly.</h2>
+      </header>
+
+      <div class="faq-list">
+        <div class="faq-item open" data-reveal>
+          <h3><button class="faq-q" id="q1" aria-expanded="true" aria-controls="a1" type="button">Where do my notes actually live?
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button></h3>
+          <div class="faq-a" id="a1" role="region" aria-labelledby="q1">
+            <div class="faq-a-in"><p>In a folder on your machine — a plain <code>.md</code> file for every note, a folder for every notebook. Driftnote is a lens over your files, not a vault over them. Point it at <code>~/Notes</code>, or anywhere else, and it just works.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item" data-reveal>
+          <h3><button class="faq-q" id="q2" aria-expanded="false" aria-controls="a2" type="button">Does it really work offline?
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button></h3>
+          <div class="faq-a" id="a2" role="region" aria-labelledby="q2">
+            <div class="faq-a-in"><p>It works offline by default — there's nothing to enable. No connectivity, no server, no login. Open it on a plane, in a cave, or after the grid goes down, and it behaves exactly the same.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item" data-reveal>
+          <h3><button class="faq-q" id="q3" aria-expanded="false" aria-controls="a3" type="button">What about syncing between devices?
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button></h3>
+          <div class="faq-a" id="a3" role="region" aria-labelledby="q3">
+            <div class="faq-a-in"><p>If you want notes on two machines, Pro adds end-to-end encrypted sync over your own server or Driftnote's relay. The encryption keys are generated on your device and never transmitted — we could sync your notes if we wanted to, we just couldn't read them.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item" data-reveal>
+          <h3><button class="faq-q" id="q4" aria-expanded="false" aria-controls="a4" type="button">Can I leave Driftnote?
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button></h3>
+          <div class="faq-a" id="a4" role="region" aria-labelledby="q4">
+            <div class="faq-a-in"><p>Trivially. Because your notes are plain files, "export" means "walk away." Importers exist for Markdown, Obsidian vaults, and Notion exports, in case you're arriving rather than leaving.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item" data-reveal>
+          <h3><button class="faq-q" id="q5" aria-expanded="false" aria-controls="a5" type="button">Is Pro a subscription?
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button></h3>
+          <div class="faq-a" id="a5" role="region" aria-labelledby="q5">
+            <div class="faq-a-in"><p>No. $39 once — one purchase, every device you own, lifetime updates. When a better version comes out, it's included. That's how a one-time price works: you bought the right, not the hours.</p></div

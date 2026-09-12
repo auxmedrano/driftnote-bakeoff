@@ -1,0 +1,71 @@
+Controlled-context follow-up — same prompt.txt, same model/config as
+qwen3.8-27b-ad-mtp, but with its context window forced down to match the
+other two qwen rows (32,768) instead of the 64,256 it was originally run
+with.
+
+Server: llama.cpp (build 0.4.0-dev, commit df03399), GGML_VULKAN=ON,
+llama-server, same model file as the original AtomicChat MTP run:
+  Qwen3.8-27B-AD-IQ4_XS-IQ3_S.gguf (AtomicChat, mixed IQ4_XS/IQ3_S,
+  built-in MTP draft head)
+
+Command (only -c changed, everything else identical to the original run):
+  llama-server -m models/qwen38-27b-ad/Qwen3.8-27B-AD-IQ4_XS-IQ3_S.gguf \
+    -ngl 99 --port 8080 --alias qwen3.8-27b-ad-mtp \
+    -c 32768 --cache-type-k q4_0 --cache-type-v q4_0 -fa on --fit off \
+    --parallel 1 --spec-type draft-mtp --spec-draft-n-max 2 \
+    --spec-draft-type-k q4_0 --spec-draft-type-v q4_0 \
+    --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+
+Confirmed via /props before the run: n_ctx=32768, reasoning_format="none",
+temperature=1.0, top_p=0.95, top_k=20 — identical sampling to every other
+row in this bake-off.
+
+Request: identical to the original AtomicChat run — single POST to
+/v1/chat/completions, messages=[{role:user, content:<prompt.txt
+verbatim>}], stream=false, cache_prompt=true.
+
+RESULT: THE GENERATION DID NOT FINISH.
+
+Response timings:
+  prompt_n:              298 tokens (same as the 64k-context run)
+  prompt_ms:             672.004
+  predicted_n:           32,468 tokens
+  predicted_ms:          568606.075
+  predicted_per_second:  57.10 tok/s  (essentially the same as the
+                                        64k-context run's 55.6 tok/s —
+                                        smaller KV cache didn't meaningfully
+                                        change decode speed)
+  draft_n:               27,472
+  draft_n_accepted:      18,733       (68.2% acceptance — in the same
+                                        range as the 64k run's 71.4%)
+
+finish_reason: "length"  <- NOT "stop". The server hit the context budget
+(298 prompt + 32,468 completion = 32,766, essentially the full 32,768
+slot) and cut generation off mid-token-stream.
+
+Wall clock, prompt_ms + predicted_ms: 569278.1ms = 9m 29.3s
+Wall clock measured client-side: 569.29s (9m 29.3s)
+
+WHAT GOT WRITTEN: hero, features, and pricing sections completed; the FAQ
+section's accordion got partway through (stopped mid-answer #5 of what
+looks like 5+ FAQ items) and generation simply stopped there. Verified
+tag balance on the extracted HTML:
+  <html>:    1 open, 0 close  -- UNCLOSED
+  <body>:    1 open, 0 close  -- UNCLOSED
+  <section>: 4 open, 3 close  -- UNCLOSED (the FAQ section)
+  <footer>:  1 open, 1 close  -- but this is a small decorative
+             "saved locally" mockup INSIDE the hero section, not the
+             page's real site footer. The real footer was never reached.
+
+This is not a well-formed page. It is invalid HTML, cut off mid-sentence
+inside a FAQ answer.
+
+WHY THIS MATTERS: the original AtomicChat MTP run (64,256 context) needed
+52,292 completion tokens to write a complete page. This run proves that
+requirement wasn't incidental — forced into the same 32,768-token budget
+the other two qwen quants used comfortably (11,265 and 13,014 tokens,
+respectively, nowhere close to their own limit), this model/config
+genuinely could not finish the brief. The larger context in the original
+run wasn't an unfair advantage stacked on top of a fair comparison; it was
+a hard requirement for this specific quant+MTP configuration to produce a
+complete result at all, for this exact prompt.

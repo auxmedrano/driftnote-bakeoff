@@ -691,6 +691,51 @@ tr.hl td{background:var(--surface-2)}
     wouldn't have fit this run's 52,590-token prompt+completion total. So
     the larger context isn't an independent variable either; it may simply
     be a consequence of the higher token count, not a cause of it.</p>
+
+    <h3 style="font-size:1rem; margin-top:32px">Controlled test: forcing the same 32,768 context</h3>
+    <p class="planning__prose">That "may" above was worth resolving, not
+    leaving as a guess. Same model, same command, only <code>-c</code>
+    changed from 64,256 down to 32,768 &mdash; matching the other two qwen
+    rows exactly.</p>
+
+    <div class="planning__callout" style="border-color:var(--tag-2)">
+      <span class="big" style="color:var(--tag-2)">Did not finish</span>
+      <p><code>finish_reason: "length"</code>, not <code>"stop"</code>
+      &mdash; the server hit the 32,768-token budget (298 prompt + 32,468
+      completion) and cut the model off mid-sentence, inside FAQ answer
+      #5. Unclosed <code>&lt;html&gt;</code>, unclosed
+      <code>&lt;body&gt;</code>, one unclosed <code>&lt;section&gt;</code>
+      (the FAQ), and the page's real <code>&lt;footer&gt;</code> is never
+      reached &mdash; the only <code>&lt;footer&gt;</code> tag present is
+      a small decorative "saved locally" mockup inside the hero section.
+      This is not well-formed HTML.</p>
+    </div>
+
+    <div class="grid" style="margin-top:24px">
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-2)"></span>qwen3.8-27b-ad-mtp <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(32,768 ctx, truncated)</span></div>
+            <div class="card__quant">Same model/command as above · -c 32768 · cut off mid-FAQ</div>
+          </div>
+          <a class="card__link" href="qwen3.8-27b-atomicchat-32k.html">View raw truncated output ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="qwen3.8-27b-atomicchat-32k.html" loading="lazy" title="qwen3.8-27b-ad-mtp truncated at 32k context"></iframe></div>
+      </article>
+    </div>
+
+    <p class="planning__note">Decode speed (57.1 tok/s) and draft
+    acceptance (68.2%, 18,733/27,472) both landed in the same range as the
+    64,256-context run &mdash; the smaller KV cache didn't meaningfully
+    change per-token speed. What changed is that this quant/config
+    <strong>could not complete the Driftnote brief inside the same context
+    budget its two qwen siblings used comfortably</strong> (they finished
+    at 11,265 and 13,014 tokens, nowhere near their own 32,768 ceiling).
+    The larger context in the original run wasn't an unfair advantage
+    layered on top of an otherwise-fair comparison &mdash; it was a hard
+    requirement for this model/config to produce any complete result on
+    this prompt. That's a real, structural difference between this quant
+    and the other two, not just a token-count curiosity.</p>
   </div>
 </section>
 

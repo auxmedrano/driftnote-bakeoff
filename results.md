@@ -195,6 +195,34 @@ have fit this run's 52,590-token prompt+completion total. So the larger
 context isn't an independent variable here either; it may simply be a
 consequence of the higher token count, not a cause of it.
 
+### Controlled test: forcing the same 32,768 context
+
+That "may" above was worth resolving, not leaving as a guess. Same model,
+same command, only `-c` changed from 64,256 down to 32,768 — matching the
+other two qwen rows exactly.
+
+**The generation did not finish.** `finish_reason: "length"`, not `"stop"`
+— the server hit the 32,768-token budget (298 prompt + 32,468 completion)
+and cut the model off mid-sentence, inside FAQ answer #5. The extracted
+HTML has an unclosed `<html>`, an unclosed `<body>`, one unclosed
+`<section>` (the FAQ), and never reaches the page's actual `<footer>` —
+the only `<footer>` tag present is a small decorative "saved locally"
+mockup inside the hero section. This is not a well-formed page; it's
+invalid HTML that stops mid-word. See `qwen3.8-27b-atomicchat-32k.html`
+and `qwen3.8-27b-atomicchat-32k.raw.txt` for the full transcript.
+
+Decode speed (57.1 tok/s) and draft acceptance (68.2%, 18,733/27,472) both
+landed in the same range as the 64,256-context run — the smaller KV cache
+didn't meaningfully change per-token speed. What changed is that this
+quant/config **could not complete the Driftnote brief inside the same
+context budget its two qwen siblings used comfortably** (they finished at
+11,265 and 13,014 tokens, nowhere near their own 32,768 ceiling). The
+larger context in the original run wasn't an unfair advantage layered on
+top of an otherwise-fair comparison — it was a hard requirement for this
+model/config to produce *any* complete result on this prompt. That's a
+real, structural difference between this quant and the other two, not
+just a token-count curiosity.
+
 **The catch this run surfaced:** raw decode speed (55.6 tok/s) sits right
 where you'd expect — faster than ROCm's 28.1, faster than plain Vulkan's
 38.1. If you stopped at that number, `qwen3.8-27b-ad-mtp` looks like the
@@ -245,3 +273,6 @@ time.
 - `qwen3.8-27b-atomicchat.html` / `qwen3.8-27b-atomicchat.raw.txt` — the
   MTP draft-head follow-up (`qwen3.8-27b-ad-mtp`, IQ4_XS/IQ3_S mixed), see
   above
+- `qwen3.8-27b-atomicchat-32k.html` / `qwen3.8-27b-atomicchat-32k.raw.txt`
+  — the controlled 32,768-context test of the same model/config, which did
+  not finish (invalid, truncated HTML), see above
