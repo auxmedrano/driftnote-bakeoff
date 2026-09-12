@@ -11,24 +11,31 @@ calls — no MCP tooling in the loop, no worker-imposed timeout.
 | `gemma4:latest` | Q4_K_M | 23.6 KB | 6,172 | 1m 28s | 73.6 tok/s | 3 | 37 | Yes | No |
 | `gemma4:12b` | Q4_K_M | 16.3 KB | 4,270 | 1m 27s | 51.6 tok/s | 3 | 10 | Yes | No |
 | `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
+| `qwen3.8-27b-ad-mtp` | IQ4_XS/IQ3_S mixed | 49.9 KB | 52,292 | 15m 41s | 55.6 tok/s | 12 | 88 | Yes | Yes |
 
-The last row is **not a fifth distinct model** — it's another version of
-the same Qwen3.8-27B tested above, run under different conditions to
-isolate a backend question. Necessary details: it's a different quant
-(`IQ3_S`) from a different quantizer (`ISTA-DASLab`'s GSQ-RCO recipe,
-vs. `unsloth`'s `Q3_K_L` for the row above), served through
-`llama.cpp`+Vulkan(RADV) via `llama-server`'s OpenAI-compatible endpoint
-instead of `ollama run`+ROCm/HIP — same GPU, same `prompt.txt`, reasoning
-disabled to match the other rows' no-thinking baseline, and confirmed to
-tokenize the prompt to the identical 258 tokens as the ROCm run. It's
-included here for at-a-glance comparability against the original four, but
-because the quant/quantizer also changed alongside the backend, its size
-and `aria-*`/breakpoint numbers aren't a clean isolation of "Vulkan made it
+The last two rows are **not distinct models** — both are other versions of
+the same Qwen3.8-27B tested in the first row, each run under different
+conditions to isolate one variable at a time. Necessary details for
+`qwen3.8-27b-gsqrco`: a different quant (`IQ3_S`) from a different
+quantizer (`ISTA-DASLab`'s GSQ-RCO recipe, vs. `unsloth`'s `Q3_K_L` for the
+row above), served through `llama.cpp`+Vulkan(RADV) via `llama-server`'s
+OpenAI-compatible endpoint instead of `ollama run`+ROCm/HIP — same GPU,
+same `prompt.txt`, reasoning disabled to match the other rows' no-thinking
+baseline, and confirmed to tokenize the prompt to the identical 258 tokens
+as the ROCm run. Necessary details for `qwen3.8-27b-ad-mtp`: a third
+quant/quantizer (`AtomicChat`'s mixed `IQ4_XS`/`IQ3_S` per-layer recipe)
+that ships a built-in MTP speculative-decoding draft head, also served via
+`llama-server` on Vulkan — but this one tokenized the same `prompt.txt` to
+298 tokens, not 258, so its input handling isn't even like-for-like with
+the other two qwen rows. Both are included here for at-a-glance
+comparability against the original four, but because the quant/quantizer
+changed alongside the backend in each case, their size and
+`aria-*`/breakpoint numbers aren't clean isolations of "the backend made it
 better" — see [Does Vulkan actually go faster?](#does-vulkan-actually-go-faster-backend-follow-up)
-below for the full caveat and the paired comparison against the exact same
-model, backend-only.
+and [Does a built-in MTP draft head help?](#does-a-built-in-mtp-draft-head-help-atomicchat-quant-follow-up)
+below for the full caveats.
 
-All five outputs are well-formed (verified: every `<html>`/`<head>`/`<body>`/
+All six outputs are well-formed (verified: every `<html>`/`<head>`/`<body>`/
 `<style>`/`<script>`/`<header>`/`<nav>`/`<section>`/`<footer>` tag balanced)
 and satisfy the letter of the brief. What differs is scope and polish:
 
@@ -55,8 +62,19 @@ and satisfy the letter of the brief. What differs is scope and polish:
   than its ROCm sibling (8). Ran faster in wall time (5m43s vs. 6m41s)
   despite generating more tokens (13,014 vs. 11,265) — see the dedicated
   section below for whether that speed difference is really about Vulkan.
+- **`qwen3.8-27b-ad-mtp`** — a third quant of the same Qwen3.8-27B, this
+  one with a built-in MTP speculative-decoding draft head. Wrote by far
+  the most elaborate page of any model here (7 sections instead of 5,
+  including an unrequested "how it works" section and a testimonials
+  band, 12 breakpoints, 88 `aria-*` attrs) and is unambiguously the most
+  complete output in this bake-off. But it's also the **slowest wall-clock
+  time of everything tested** (15m41s) despite a decode speed (55.6 tok/s)
+  faster than both other qwen rows — it needed 52,292 tokens to get there,
+  4-4.7x more than the other qwen quants used for a similarly-scoped page.
+  Tokens-per-second flattered this one; time-to-page did not. See the
+  dedicated section below.
 
-None of the five used identical color palettes or fonts — see each file's
+None of the six used identical color palettes or fonts — see each file's
 `<style>` block. `qwen3.8-27b-q3` reached for a warm-cream/serif/terracotta
 combination that's a well-known "default AI aesthetic" pattern; the others
 picked distinct blue/indigo-leaning palettes.
@@ -128,6 +146,59 @@ three smaller models (3 each).
 Full transcript and raw JSON timings: `qwen3.8-27b-vulkan.raw.txt`. Output:
 `qwen3.8-27b-vulkan.html`.
 
+## Does a built-in MTP draft head help? (AtomicChat quant follow-up)
+
+A companion session set up a third quant of Qwen3.8-27B:
+`AtomicChat/Qwen3.8-27B-GGUF`'s mixed `IQ4_XS`/`IQ3_S` per-layer quant,
+which ships a native MTP (Multi-Token Prediction) speculative-decoding
+draft head baked into the same GGUF file — no separate drafter model to
+load. It reported raw decode speed climbing 56.68 → 69.58 → 72.93 tok/s
+across three short test calls as MTP draft acceptance rose 71.8% → 95.5%,
+VRAM essentially maxed out (17.086/17.096 GB), and confirmed tool-calling
+worked correctly through both a raw OpenAI-compatible request and the Pi
+agent harness. It did not run the Driftnote brief itself — that's what
+this follow-up does.
+
+**Caveats up front, in addition to the usual different-quant/different-
+quantizer one:** the prompt tokenized to 298 tokens here, not the 258 every
+other qwen row got — so even the input side isn't like-for-like. And this
+run's own MTP draft acceptance rate landed at 71.4% (30,763/43,056
+accepted) — matching the *low* end of the companion session's reported
+range, not the improved 95.5% end, on a single real generation rather than
+three short calls.
+
+| Model | Quant | Draft head | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs |
+|---|---|---|---|---|---|---|---|---|
+| `qwen3.8-27b-q3` (unsloth, ROCm) | Q3_K_L | none | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 |
+| `qwen3.8-27b-gsqrco` (ISTA-DASLab, Vulkan) | IQ3_S | none | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 |
+| `qwen3.8-27b-ad-mtp` (AtomicChat, Vulkan) | IQ4_XS/IQ3_S mixed | MTP (built-in) | 49.9 KB | 52,292 | **15m 41s** | 55.6 tok/s | 12 | 88 |
+
+**The catch this run surfaced:** raw decode speed (55.6 tok/s) sits right
+where you'd expect — faster than ROCm's 28.1, faster than plain Vulkan's
+38.1. If you stopped at that number, `qwen3.8-27b-ad-mtp` looks like the
+speed winner. But **wall-clock time to get an actual page was the slowest
+of anything tested in this entire bake-off** — 15m41s, 2.3x the ROCm
+baseline and 2.75x the plain-Vulkan run — because this quant needed
+52,292 tokens to write a page that, while genuinely the most complete of
+any model here (a "how it works" section and testimonials band nobody
+asked for, 12 breakpoints, 88 `aria-*` attrs), isn't 4-5x more content
+than the other two. Tokens-per-second is not time-to-page, and this is the
+clearest case of that gap in the whole bake-off. Whether the extra
+elaborateness or the extra token cost belongs to the MTP head, the
+quant/quantizer, or just this one sampling draw isn't something this
+single run can separate out — a repeat run (or one without MTP for
+comparison) would be needed before trusting the completeness result over
+noise.
+
+Also worth weighing before reading too much into the raw speed numbers:
+this config runs with VRAM essentially maxed out (17.086/17.096 GB per the
+companion session) — fragile to any larger prompt or longer generation —
+and the community benchmark this quant recipe is based on reports it a
+step below full `Q4_K_M` on reasoning quality.
+
+Full transcript and raw JSON timings: `qwen3.8-27b-atomicchat.raw.txt`.
+Output: `qwen3.8-27b-atomicchat.html`.
+
 ## Does more planning produce better results?
 
 Separate follow-up experiment: all four models re-run under internal
@@ -149,3 +220,6 @@ time.
   regeneration described above
 - `qwen3.8-27b-vulkan.html` / `qwen3.8-27b-vulkan.raw.txt` — the Vulkan
   backend follow-up (`qwen3.8-27b-gsqrco`, IQ3_S), see above
+- `qwen3.8-27b-atomicchat.html` / `qwen3.8-27b-atomicchat.raw.txt` — the
+  MTP draft-head follow-up (`qwen3.8-27b-ad-mtp`, IQ4_XS/IQ3_S mixed), see
+  above

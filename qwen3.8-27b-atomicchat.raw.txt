@@ -1,0 +1,67 @@
+Backend/quant follow-up run #2 — same prompt.txt, third variant of Qwen3.8-27B.
+
+Server: llama.cpp (build 0.4.0-dev, commit df03399) with GGML_VULKAN=ON,
+serving via `llama-server` (OpenAI-compatible /v1/chat/completions).
+
+Model: AtomicChat/Qwen3.8-27B-GGUF — "Qwen3.8-27B-AD-IQ4_XS-IQ3_S.gguf"
+(mixed IQ4_XS/IQ3_S per-layer quant, 14.4GB file). Ships with a native MTP
+(Multi-Token Prediction) speculative-decoding draft head baked into the
+same GGUF — no separate drafter model needed. This is a third distinct
+quant/quantizer of the same qwen35 architecture, alongside unsloth's
+Q3_K_L (`qwen3.8-27b-q3`) and ISTA-DASLab's IQ3_S (`qwen3.8-27b-gsqrco`).
+
+Command (server, already running via a companion session, reused as-is):
+  llama-server -m models/qwen38-27b-ad/Qwen3.8-27B-AD-IQ4_XS-IQ3_S.gguf \
+    -ngl 99 --port 8080 --alias qwen3.8-27b-ad-mtp \
+    -c 64096 --cache-type-k q4_0 --cache-type-v q4_0 -fa on --fit off \
+    --parallel 1 --spec-type draft-mtp --spec-draft-n-max 2 \
+    --spec-draft-type-k q4_0 --spec-draft-type-v q4_0 \
+    --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+
+Context: 64,256 tokens (n_ctx_slot), capped from the model's native
+262,144 to fit 16GB VRAM alongside the MTP draft cache. VRAM at the time
+of this run: 17.086/17.096 GB used per rocm-smi (from the companion
+session's report) — essentially saturated, no headroom for a longer
+prompt or generation.
+
+Request: single POST to /v1/chat/completions, messages=[{role:user,
+content:<prompt.txt verbatim>}], stream=false, cache_prompt=true.
+reasoning_format confirmed "none" via /props before the run (matches the
+no-thinking baseline used for every other row in this bake-off).
+
+Response timings (from the JSON body):
+  prompt_n:              298 tokens   (NOT 258 like the other two qwen
+                                        quants — this model/template
+                                        tokenizes the identical prompt.txt
+                                        into more tokens; not a clean
+                                        apples-to-apples on input either)
+  prompt_ms:             873.463
+  predicted_n:           52,292 tokens  (4-4.7x more than the other two
+                                          qwen quants needed for a
+                                          similarly-scoped page)
+  predicted_ms:          940347.051
+  predicted_per_second:  55.61 tok/s   <- faster than ROCm's 28.12,
+                                          slower than plain Vulkan's 38.06
+  draft_n:               43,056
+  draft_n_accepted:      30,763        (71.4% acceptance — matches the
+                                          LOW end of the companion
+                                          session's reported 71.8%-95.5%
+                                          range across its 3 short test
+                                          calls, not the improved end)
+
+Wall clock, prompt_ms + predicted_ms:  941220.5ms = 15m 41.2s
+Wall clock measured client-side (python urllib, includes HTTP overhead):
+  944.37s (15m 44.4s)
+
+finish_reason: stop (model ended cleanly, no truncation)
+
+THE CATCH: raw decode speed (55.6 tok/s) looked like the fastest qwen
+config tested here after ROCm (28.1) and plain Vulkan (38.1) — but actual
+wall-clock time (15m41s) was the SLOWEST of every model/config in this
+entire bake-off, nearly 2.3x the ROCm qwen3.8-27b-q3 run (6m41s) and 2.75x
+the plain-Vulkan gsqrco run (5m43s). It needed ~4-4.7x more tokens to
+describe a page that, while more elaborate (7 sections vs. 5, 12
+breakpoints, 88 aria-* attrs — the most complete output of any model
+tested), isn't 4x more content. Tokens-per-second is not the same measure
+as time-to-page, and this run is the clearest example of that gap in this
+whole bake-off.

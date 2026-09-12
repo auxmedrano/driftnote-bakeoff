@@ -14,7 +14,7 @@
   --ink:#14171c; --ink-soft:#4b535e; --ink-faint:#7c8590;
   --line:#dbe1e6; --line-strong:#c3cbd2;
   --accent:#c9762c; --accent-ink:#fff8f0;
-  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3;
+  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3; --tag-6:#a34f8c;
   --shadow: 0 1px 2px rgba(20,23,28,.04), 0 18px 40px -24px rgba(20,23,28,.28);
   --radius: 3px;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -26,7 +26,7 @@
     --ink:#e9edf1; --ink-soft:#a7b0ba; --ink-faint:#6d7680;
     --line:#2b3036; --line-strong:#383e46;
     --accent:#e08a3e; --accent-ink:#1b1206;
-    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8;
+    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8; --tag-6:#c77db3;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 18px 40px -24px rgba(0,0,0,.6);
   }
 }
@@ -285,27 +285,46 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">60</td>
             <td>Yes</td>
           </tr>
+          <tr class="hl">
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-6)"></span>qwen3.8-27b-ad-mtp <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(MTP)</span></span></td>
+            <td>IQ4_XS/IQ3_S</td>
+            <td class="num">49.9 KB</td>
+            <td class="num">52,292</td>
+            <td class="num">15m 41s</td>
+            <td class="num">55.6 tok/s</td>
+            <td class="num">12</td>
+            <td class="num">88</td>
+            <td>Yes</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
-    <p class="planning__prose">The last row isn't a fifth distinct model —
-    it's <strong>another version of the same Qwen3.8-27B</strong> tested
-    above, run under different conditions to isolate a backend question.
-    Necessary details: it's a different quant (<code>IQ3_S</code>) from a
-    different quantizer (<code>ISTA-DASLab</code>'s GSQ-RCO recipe, vs.
-    <code>unsloth</code>'s <code>Q3_K_L</code> for the row above), served
-    through <code>llama.cpp</code>+Vulkan(RADV) via <code>llama-server</code>'s
+    <p class="planning__prose">The last two rows aren't distinct models —
+    both are <strong>other versions of the same Qwen3.8-27B</strong> tested
+    in the first row, each run under different conditions to isolate one
+    variable at a time. Necessary details for <code>qwen3.8-27b-gsqrco</code>:
+    a different quant (<code>IQ3_S</code>) from a different quantizer
+    (<code>ISTA-DASLab</code>'s GSQ-RCO recipe, vs. <code>unsloth</code>'s
+    <code>Q3_K_L</code> for the row above), served through
+    <code>llama.cpp</code>+Vulkan(RADV) via <code>llama-server</code>'s
     OpenAI-compatible endpoint instead of <code>ollama run</code>+ROCm/HIP —
     same GPU, same <code>prompt.txt</code>, reasoning disabled to match the
     other rows' no-thinking baseline, and confirmed to tokenize the prompt
-    to the identical 258 tokens as the ROCm run. It's shown here for
-    at-a-glance comparability against the original four, but because the
-    quant/quantizer also changed alongside the backend, its size and
-    <code>aria-*</code>/breakpoint numbers aren't a clean isolation of
-    "Vulkan made it better" — see <a href="#backend">Does Vulkan actually
-    go faster?</a> below for the full caveat and the paired comparison
-    against the exact same model, backend-only.</p>
+    to the identical 258 tokens as the ROCm run. Necessary details for
+    <code>qwen3.8-27b-ad-mtp</code>: a third quant/quantizer
+    (<code>AtomicChat</code>'s mixed <code>IQ4_XS</code>/<code>IQ3_S</code>
+    per-layer recipe) that ships a built-in MTP speculative-decoding draft
+    head, also served via <code>llama-server</code> on Vulkan, but this one
+    tokenized the same <code>prompt.txt</code> to 298 tokens, not 258, so
+    its input handling isn't even like-for-like with the other two qwen
+    rows. Both are shown here for at-a-glance comparability against the
+    original four, but because the quant/quantizer changed alongside the
+    backend in each case, their size and <code>aria-*</code>/breakpoint
+    numbers aren't clean isolations of "the backend made it better" — see
+    <a href="#backend">Does Vulkan actually go faster?</a> and
+    <a href="#mtp">Does a built-in MTP draft head help?</a> below for the
+    full caveats.</p>
   </div>
 </section>
 
@@ -527,6 +546,115 @@ tr.hl td{background:var(--surface-2)}
     tested, fewer breakpoints at 6 vs. 8) — but that's the quant/quantizer
     talking, not proof the backend itself improves quality. A different
     sampling draw on the same backend could easily land lower.</p>
+  </div>
+</section>
+
+<section class="planning" id="mtp">
+  <div class="wrap">
+    <h2>Does a built-in MTP draft head help?</h2>
+    <p class="sub">A companion session set up a third quant of
+    Qwen3.8-27B: <code>AtomicChat</code>'s mixed <code>IQ4_XS</code>/<code>IQ3_S</code>
+    per-layer recipe, which ships a native MTP (Multi-Token Prediction)
+    speculative-decoding draft head baked into the same GGUF. It reported
+    raw decode speed climbing 56.68 &rarr; 69.58 &rarr; 72.93 tok/s across
+    three short test calls as draft acceptance rose 71.8% &rarr; 95.5%, but
+    never ran the actual Driftnote brief. This follow-up does.</p>
+
+    <div class="planning__callout">
+      <span class="big">15m 41s</span>
+      <p>Slowest wall-clock time of <strong>any model or config in this
+      entire bake-off</strong>, despite a decode speed (55.6 tok/s) faster
+      than both the ROCm baseline (28.1) and plain Vulkan (38.1) — because
+      it needed 52,292 tokens, 4-4.7&times; more than the other two qwen
+      quants, to write the page.</p>
+    </div>
+
+    <p class="planning__prose"><strong>Caveats:</strong> beyond the usual
+    different-quant/different-quantizer issue, the prompt tokenized to 298
+    tokens here, not the 258 every other qwen row got, so even the input
+    side isn't like-for-like. And this run's own MTP draft acceptance
+    landed at 71.4% (30,763/43,056 accepted), the <em>low</em> end of the
+    companion session's reported range, not the improved 95.5% end, on one
+    real generation rather than three short calls. VRAM was also
+    essentially maxed out for this config (17.086/17.096 GB) per that
+    session, fragile to any larger prompt or longer generation, and the
+    community benchmark this quant recipe is based on reports it a step
+    below full <code>Q4_K_M</code> on reasoning quality.</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Quant</th>
+            <th>Draft head</th>
+            <th class="num">Size</th>
+            <th class="num">Tokens</th>
+            <th class="num">Time</th>
+            <th class="num">Speed</th>
+            <th class="num">Breakpoints</th>
+            <th class="num">aria-* attrs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-1)"></span>qwen3.8-27b-q3</span></td>
+            <td>Q3_K_L</td>
+            <td>none</td>
+            <td class="num">33.4 KB</td>
+            <td class="num">11,265</td>
+            <td class="num">6m 41s</td>
+            <td class="num">28.1 tok/s</td>
+            <td class="num">8</td>
+            <td class="num">42</td>
+          </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco</span></td>
+            <td>IQ3_S</td>
+            <td>none</td>
+            <td class="num">39.8 KB</td>
+            <td class="num">13,014</td>
+            <td class="num">5m 43s</td>
+            <td class="num">38.1 tok/s</td>
+            <td class="num">6</td>
+            <td class="num">60</td>
+          </tr>
+          <tr class="hl">
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-6)"></span>qwen3.8-27b-ad-mtp</span></td>
+            <td>IQ4_XS/IQ3_S</td>
+            <td>MTP (built-in)</td>
+            <td class="num">49.9 KB</td>
+            <td class="num">52,292</td>
+            <td class="num">15m 41s</td>
+            <td class="num">55.6 tok/s</td>
+            <td class="num">12</td>
+            <td class="num">88</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid" style="margin-top:24px">
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-6)"></span>qwen3.8-27b-ad-mtp</div>
+            <div class="card__quant">AtomicChat/Qwen3.8-27B-GGUF · IQ4_XS/IQ3_S mixed · MTP draft head · Vulkan/llama.cpp</div>
+          </div>
+          <a class="card__link" href="qwen3.8-27b-atomicchat.html">View full page ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="qwen3.8-27b-atomicchat.html" loading="lazy" title="qwen3.8-27b-ad-mtp preview"></iframe></div>
+      </article>
+    </div>
+
+    <p class="planning__note">This is genuinely the most complete output in
+    the whole bake-off, an unrequested "how it works" section and
+    testimonials band included, 12 breakpoints and 88 <code>aria-*</code>
+    attrs, the most of anything tested. Whether that completeness belongs
+    to the MTP head, the quant/quantizer, or just this one sampling draw
+    isn't something a single run can separate out. Tokens-per-second is
+    not the same measure as time-to-page, and this run is the clearest
+    example of that gap in the whole bake-off.</p>
   </div>
 </section>
 
