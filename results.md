@@ -4,14 +4,28 @@ Same prompt (`prompt.txt`), same hardware (AMD RX 9070 XT, 16GB VRAM, Ollama
 0.32.14, ROCm), each model run independently via direct `ollama run` CLI
 calls — no MCP tooling in the loop, no worker-imposed timeout.
 
-| Model | Quant | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs | `<footer>` | `prefers-reduced-motion` |
-|---|---|---|---|---|---|---|---|---|---|
-| `qwen3.8-27b-q3` | Q3_K_L (3-bit) | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 | Yes | Yes |
-| `gpt-oss:20b` | MXFP4 | 7.9 KB | 2,457 | 28.4s | 100.6 tok/s | 3 | 18 | No | Yes |
-| `gemma4:latest` | Q4_K_M | 23.6 KB | 6,172 | 1m 28s | 73.6 tok/s | 3 | 37 | Yes | No |
-| `gemma4:12b` | Q4_K_M | 16.3 KB | 4,270 | 1m 27s | 51.6 tok/s | 3 | 10 | Yes | No |
-| `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
-| `qwen3.8-27b-ad-mtp` | IQ4_XS/IQ3_S mixed | 49.9 KB | 52,292 | 15m 41s | 55.6 tok/s | 12 | 88 | Yes | Yes |
+| Model | Quant | Context used | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs | `<footer>` | `prefers-reduced-motion` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `qwen3.8-27b-q3` | Q3_K_L (3-bit) | 32,768 / 262,144 native | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 | Yes | Yes |
+| `gpt-oss:20b` | MXFP4 | 131,072 / 131,072 native | 7.9 KB | 2,457 | 28.4s | 100.6 tok/s | 3 | 18 | No | Yes |
+| `gemma4:latest` | Q4_K_M | 131,072 / 131,072 native | 23.6 KB | 6,172 | 1m 28s | 73.6 tok/s | 3 | 37 | Yes | No |
+| `gemma4:12b` | Q4_K_M | 262,144 / 262,144 native | 16.3 KB | 4,270 | 1m 27s | 51.6 tok/s | 3 | 10 | Yes | No |
+| `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 32,768 / 262,144 native | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
+| `qwen3.8-27b-ad-mtp` | IQ4_XS/IQ3_S mixed | 64,256 / 262,144 native | 49.9 KB | 52,292 | 15m 41s | 55.6 tok/s | 12 | 88 | Yes | Yes |
+
+**Context window is not equal across rows, and that matters.** The three
+qwen configs all had their context deliberately throttled to 12-25% of
+their 262,144-token native max — this is a known necessity on this 16GB
+card: the full native context blows the KV cache past available VRAM and
+forces a CPU/GPU split that tanks throughput roughly 5x (see the linked
+project memory this bake-off draws on). The three smaller models
+(`gpt-oss:20b`, `gemma4:latest`, `gemma4:12b`) all ran at their **full
+native context** with zero compromise, confirmed 100% GPU resident via
+`ollama ps` even at 262,144 for `gemma4:12b` — their weights (8-21B) are
+small enough that even a huge KV cache doesn't overflow this card. None of
+the qwen rows could have run at anywhere close to their advertised
+262,144-token context on this hardware without the same throughput
+collapse; the three smaller models could, and did.
 
 The last two rows are **not distinct models** — both are other versions of
 the same Qwen3.8-27B tested in the first row, each run under different
@@ -121,16 +135,17 @@ different quant from a different quantizer than the bake-off's
 27.3B-parameter `qwen35` architecture, but output size/quality differences
 below aren't isolated to the backend alone.
 
-| Model | Quant | Backend | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs | `<footer>` | `prefers-reduced-motion` |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `qwen3.8-27b-q3` (unsloth) | Q3_K_L | ROCm/ollama | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 | Yes | Yes |
-| `qwen3.8-27b-gsqrco` (ISTA-DASLab) | IQ3_S | Vulkan/llama.cpp | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
+| Model | Quant | Backend | Context | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs | `<footer>` | `prefers-reduced-motion` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `qwen3.8-27b-q3` (unsloth) | Q3_K_L | ROCm/ollama | 32,768 | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 | Yes | Yes |
+| `qwen3.8-27b-gsqrco` (ISTA-DASLab) | IQ3_S | Vulkan/llama.cpp | 32,768 | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
 
 Run via `llama-server`'s OpenAI-compatible endpoint directly (not
 `ollama run`), reasoning disabled to match the no-thinking baseline used
 for the other three models, identical `prompt.txt`. Prompt tokenized to
 exactly 258 tokens on both backends — same chat template, same tokenizer,
-so the two rows are at least a fair like-for-like on input handling.
+and the same 32,768-token context window explicitly set on both, so this
+pair is a genuinely fair like-for-like on input handling and context.
 
 The **decode-speed gain (28.1 → 38.1 tok/s, +35%)** lines up with the
 isolated `llama-bench` measurement on this exact blob from the earlier
@@ -167,11 +182,18 @@ accepted) — matching the *low* end of the companion session's reported
 range, not the improved 95.5% end, on a single real generation rather than
 three short calls.
 
-| Model | Quant | Draft head | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs |
-|---|---|---|---|---|---|---|---|---|
-| `qwen3.8-27b-q3` (unsloth, ROCm) | Q3_K_L | none | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 |
-| `qwen3.8-27b-gsqrco` (ISTA-DASLab, Vulkan) | IQ3_S | none | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 |
-| `qwen3.8-27b-ad-mtp` (AtomicChat, Vulkan) | IQ4_XS/IQ3_S mixed | MTP (built-in) | 49.9 KB | 52,292 | **15m 41s** | 55.6 tok/s | 12 | 88 |
+| Model | Quant | Draft head | Context | Output size | Tokens generated | Wall time | Gen speed | `@media` breakpoints | `aria-*` attrs |
+|---|---|---|---|---|---|---|---|---|---|
+| `qwen3.8-27b-q3` (unsloth, ROCm) | Q3_K_L | none | 32,768 | 33.4 KB | 11,265 | 6m 41s | 28.1 tok/s | 8 | 42 |
+| `qwen3.8-27b-gsqrco` (ISTA-DASLab, Vulkan) | IQ3_S | none | 32,768 | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 |
+| `qwen3.8-27b-ad-mtp` (AtomicChat, Vulkan) | IQ4_XS/IQ3_S mixed | MTP (built-in) | 64,256 | 49.9 KB | 52,292 | **15m 41s** | 55.6 tok/s | 12 | 88 |
+
+Worth noting: this row also runs a **2x larger context window** (64,256
+vs. 32,768) than the other two qwen rows — likely sized specifically to
+have room for a generation this long, since 32,768 total tokens would not
+have fit this run's 52,590-token prompt+completion total. So the larger
+context isn't an independent variable here either; it may simply be a
+consequence of the higher token count, not a cause of it.
 
 **The catch this run surfaced:** raw decode speed (55.6 tok/s) sits right
 where you'd expect — faster than ROCm's 28.1, faster than plain Vulkan's

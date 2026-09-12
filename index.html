@@ -220,6 +220,7 @@ tr.hl td{background:var(--surface-2)}
           <tr>
             <th>Model</th>
             <th>Quant</th>
+            <th class="num">Context</th>
             <th class="num">Size</th>
             <th class="num">Tokens</th>
             <th class="num">Time</th>
@@ -233,6 +234,7 @@ tr.hl td{background:var(--surface-2)}
           <tr>
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-1)"></span>qwen3.8-27b-q3</span></td>
             <td>Q3_K_L</td>
+            <td class="num">32,768 <span style="color:var(--ink-faint)">/262K</span></td>
             <td class="num">33.4 KB</td>
             <td class="num">11,265</td>
             <td class="num">6m 41s</td>
@@ -244,6 +246,7 @@ tr.hl td{background:var(--surface-2)}
           <tr>
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-2)"></span>gpt-oss:20b</span></td>
             <td>MXFP4</td>
+            <td class="num">131,072 <span style="color:var(--ink-faint)">/131K</span></td>
             <td class="num">7.9 KB</td>
             <td class="num">2,457</td>
             <td class="num">28.4s</td>
@@ -255,6 +258,7 @@ tr.hl td{background:var(--surface-2)}
           <tr>
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-3)"></span>gemma4:latest</span></td>
             <td>Q4_K_M</td>
+            <td class="num">131,072 <span style="color:var(--ink-faint)">/131K</span></td>
             <td class="num">23.6 KB</td>
             <td class="num">6,172</td>
             <td class="num">1m 28s</td>
@@ -266,6 +270,7 @@ tr.hl td{background:var(--surface-2)}
           <tr>
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-4)"></span>gemma4:12b</span></td>
             <td>Q4_K_M</td>
+            <td class="num">262,144 <span style="color:var(--ink-faint)">/262K</span></td>
             <td class="num">16.3 KB</td>
             <td class="num">4,270</td>
             <td class="num">1m 27s</td>
@@ -277,6 +282,7 @@ tr.hl td{background:var(--surface-2)}
           <tr class="hl">
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(Vulkan)</span></span></td>
             <td>IQ3_S</td>
+            <td class="num">32,768 <span style="color:var(--ink-faint)">/262K</span></td>
             <td class="num">39.8 KB</td>
             <td class="num">13,014</td>
             <td class="num">5m 43s</td>
@@ -288,6 +294,7 @@ tr.hl td{background:var(--surface-2)}
           <tr class="hl">
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-6)"></span>qwen3.8-27b-ad-mtp <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(MTP)</span></span></td>
             <td>IQ4_XS/IQ3_S</td>
+            <td class="num">64,256 <span style="color:var(--ink-faint)">/262K</span></td>
             <td class="num">49.9 KB</td>
             <td class="num">52,292</td>
             <td class="num">15m 41s</td>
@@ -299,6 +306,20 @@ tr.hl td{background:var(--surface-2)}
         </tbody>
       </table>
     </div>
+
+    <p class="planning__prose"><strong>Context window isn't equal across
+    rows, and that matters.</strong> All three qwen configs had their
+    context deliberately throttled to 12-25% of their 262,144-token native
+    max &mdash; a known necessity on this 16GB card, since the full native
+    context blows the KV cache past available VRAM and forces a CPU/GPU
+    split that tanks throughput roughly 5&times;. The three smaller models
+    ran at their <strong>full native context</strong> with zero compromise,
+    confirmed 100% GPU-resident via <code>ollama ps</code> even at 262,144
+    for <code>gemma4:12b</code> &mdash; their weights (8-21B) are small
+    enough that even a huge KV cache doesn't overflow this card. None of
+    the qwen rows could have run anywhere near their advertised
+    262,144-token context on this hardware without the same collapse; the
+    three smaller models could, and did.</p>
 
     <p class="planning__prose">The last two rows aren't distinct models —
     both are <strong>other versions of the same Qwen3.8-27B</strong> tested
@@ -471,7 +492,9 @@ tr.hl td{background:var(--surface-2)}
     architecture, run via <code>llama-server</code>'s OpenAI-compatible
     endpoint directly (not <code>ollama run</code>), reasoning disabled to
     match the no-thinking baseline, identical <code>prompt.txt</code> —
-    tokenized to exactly 258 tokens on both backends.</p>
+    tokenized to exactly 258 tokens on both backends, and both explicitly
+    set to the same 32,768-token context window, so this pair is a
+    genuinely fair like-for-like on input handling and context.</p>
 
     <div class="table-scroll">
       <table>
@@ -480,6 +503,7 @@ tr.hl td{background:var(--surface-2)}
             <th>Model</th>
             <th>Quant</th>
             <th>Backend</th>
+            <th class="num">Context</th>
             <th class="num">Size</th>
             <th class="num">Tokens</th>
             <th class="num">Time</th>
@@ -494,6 +518,7 @@ tr.hl td{background:var(--surface-2)}
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-1)"></span>qwen3.8-27b-q3</span></td>
             <td>Q3_K_L</td>
             <td>ROCm/ollama</td>
+            <td class="num">32,768</td>
             <td class="num">33.4 KB</td>
             <td class="num">11,265</td>
             <td class="num">6m 41s</td>
@@ -506,6 +531,7 @@ tr.hl td{background:var(--surface-2)}
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco</span></td>
             <td>IQ3_S</td>
             <td>Vulkan/llama.cpp</td>
+            <td class="num">32,768</td>
             <td class="num">39.8 KB</td>
             <td class="num">13,014</td>
             <td class="num">5m 43s</td>
@@ -588,6 +614,7 @@ tr.hl td{background:var(--surface-2)}
             <th>Model</th>
             <th>Quant</th>
             <th>Draft head</th>
+            <th class="num">Context</th>
             <th class="num">Size</th>
             <th class="num">Tokens</th>
             <th class="num">Time</th>
@@ -601,6 +628,7 @@ tr.hl td{background:var(--surface-2)}
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-1)"></span>qwen3.8-27b-q3</span></td>
             <td>Q3_K_L</td>
             <td>none</td>
+            <td class="num">32,768</td>
             <td class="num">33.4 KB</td>
             <td class="num">11,265</td>
             <td class="num">6m 41s</td>
@@ -612,6 +640,7 @@ tr.hl td{background:var(--surface-2)}
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco</span></td>
             <td>IQ3_S</td>
             <td>none</td>
+            <td class="num">32,768</td>
             <td class="num">39.8 KB</td>
             <td class="num">13,014</td>
             <td class="num">5m 43s</td>
@@ -623,6 +652,7 @@ tr.hl td{background:var(--surface-2)}
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-6)"></span>qwen3.8-27b-ad-mtp</span></td>
             <td>IQ4_XS/IQ3_S</td>
             <td>MTP (built-in)</td>
+            <td class="num">64,256</td>
             <td class="num">49.9 KB</td>
             <td class="num">52,292</td>
             <td class="num">15m 41s</td>
@@ -654,7 +684,13 @@ tr.hl td{background:var(--surface-2)}
     to the MTP head, the quant/quantizer, or just this one sampling draw
     isn't something a single run can separate out. Tokens-per-second is
     not the same measure as time-to-page, and this run is the clearest
-    example of that gap in the whole bake-off.</p>
+    example of that gap in the whole bake-off. Also worth weighing in: this
+    row runs a <strong>2&times; larger context window</strong> (64,256 vs.
+    32,768) than the other two qwen rows &mdash; likely sized specifically
+    to have room for a generation this long, since 32,768 total tokens
+    wouldn't have fit this run's 52,590-token prompt+completion total. So
+    the larger context isn't an independent variable either; it may simply
+    be a consequence of the higher token count, not a cause of it.</p>
   </div>
 </section>
 
