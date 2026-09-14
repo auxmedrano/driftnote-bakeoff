@@ -10,6 +10,7 @@ calls — no MCP tooling in the loop, no worker-imposed timeout.
 | `gpt-oss:20b` | MXFP4 | 131,072 / 131,072 native | 7.9 KB | 2,457 | 28.4s | 100.6 tok/s | 3 | 18 | No | Yes |
 | `gemma4:latest` | Q4_K_M | 131,072 / 131,072 native | 23.6 KB | 6,172 | 1m 28s | 73.6 tok/s | 3 | 37 | Yes | No |
 | `gemma4:12b` | Q4_K_M | 262,144 / 262,144 native | 16.3 KB | 4,270 | 1m 27s | 51.6 tok/s | 3 | 10 | Yes | No |
+| `deepseek-r1:14b` | Q4_K_M | 32,768 / 131,072 native | 9.4 KB | 2,792 | 1m 1s | 48.6 tok/s | 3 | 0 | No | No |
 | `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 32,768 / 262,144 native | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
 | `qwen3.8-27b-ad-mtp` | IQ4_XS/IQ3_S mixed | 64,256 / 262,144 native | 49.9 KB | 52,292 | 15m 41s | 55.6 tok/s | 12 | 88 | Yes | Yes |
 
@@ -18,14 +19,18 @@ qwen configs all had their context deliberately throttled to 12-25% of
 their 262,144-token native max — this is a known necessity on this 16GB
 card: the full native context blows the KV cache past available VRAM and
 forces a CPU/GPU split that tanks throughput roughly 5x (see the linked
-project memory this bake-off draws on). The three smaller models
-(`gpt-oss:20b`, `gemma4:latest`, `gemma4:12b`) all ran at their **full
-native context** with zero compromise, confirmed 100% GPU resident via
+project memory this bake-off draws on). `deepseek-r1:14b` needed the same
+treatment despite being a completely different model family: at its full
+131,072-token native context, `ollama ps` showed it loaded **35% CPU /
+65% GPU** — confirmed via a discarded first attempt — so it's capped to
+32,768 here too, same as the qwen rows. Only three models
+(`gpt-oss:20b`, `gemma4:latest`, `gemma4:12b`) ran at their **full native
+context** with zero compromise, confirmed 100% GPU resident via
 `ollama ps` even at 262,144 for `gemma4:12b` — their weights (8-21B) are
-small enough that even a huge KV cache doesn't overflow this card. None of
-the qwen rows could have run at anywhere close to their advertised
-262,144-token context on this hardware without the same throughput
-collapse; the three smaller models could, and did.
+small enough that even a huge KV cache doesn't overflow this card. Four
+of the seven rows could not have run at anywhere close to their
+advertised native context on this hardware without a throughput collapse;
+only those three smaller models could, and did.
 
 The last two rows are **not distinct models** — both are other versions of
 the same Qwen3.8-27B tested in the first row, each run under different
@@ -49,7 +54,7 @@ better" — see [Does Vulkan actually go faster?](#does-vulkan-actually-go-faste
 and [Does a built-in MTP draft head help?](#does-a-built-in-mtp-draft-head-help-atomicchat-quant-follow-up)
 below for the full caveats.
 
-All six outputs are well-formed (verified: every `<html>`/`<head>`/`<body>`/
+All seven outputs are well-formed (verified: every `<html>`/`<head>`/`<body>`/
 `<style>`/`<script>`/`<header>`/`<nav>`/`<section>`/`<footer>` tag balanced)
 and satisfy the letter of the brief. What differs is scope and polish:
 
@@ -69,6 +74,24 @@ and satisfy the letter of the brief. What differs is scope and polish:
 - **`gemma4:12b`** (the multimodal variant) was the slowest of the three
   small/mid models and had the thinnest accessibility coverage (10 `aria-*`
   attrs) despite being a larger, vision-capable model than `gemma4:latest`.
+- **`deepseek-r1:14b`** wrote the thinnest output in the entire bake-off:
+  zero `aria-*` attributes anywhere in the document (the only model here
+  to score exactly 0), no `<footer>`, no `prefers-reduced-motion`, and its
+  FAQ accordion triggers are unlabeled `<div>`s with no keyboard operability
+  at all — not even a `tabindex`. Also worth flagging: `think=false` did
+  not actually disable this model's reasoning — ollama still returned a
+  2,764-character `thinking` trace in a separate field, just not inlined
+  into the answer. DeepSeek-R1 appears to have no true "off" state for
+  reasoning, only a "where it's returned" toggle. Also run via ollama's
+  API rather than the `ollama run` CLI (needed to pass `num_ctx` directly
+  for the context fix above) — the only row besides the two Vulkan follow-
+  ups not run through the CLI. One more concrete bug, found by reading the
+  CSS rather than just the checklist: `--background: 1;`/`--background: 0;`
+  (light/dark) are bare numbers, not colors, so `background-color:
+  var(--background)` is invalid CSS and every browser ignores it — the
+  page's background never actually themes, regardless of light/dark mode.
+  Every other color token (`--primary`, `--secondary`, `--text`,
+  `--border`) is a correctly-formed hex color; only this one is broken.
 - **`qwen3.8-27b-gsqrco`** — same underlying architecture as
   `qwen3.8-27b-q3` above, different quant/quantizer, different backend
   (Vulkan instead of ROCm). Landed the most `aria-*` coverage of any row
@@ -88,7 +111,7 @@ and satisfy the letter of the brief. What differs is scope and polish:
   Tokens-per-second flattered this one; time-to-page did not. See the
   dedicated section below.
 
-None of the six used identical color palettes or fonts — see each file's
+None of the seven used identical color palettes or fonts — see each file's
 `<style>` block. `qwen3.8-27b-q3` reached for a warm-cream/serif/terracotta
 combination that's a well-known "default AI aesthetic" pattern; the others
 picked distinct blue/indigo-leaning palettes.

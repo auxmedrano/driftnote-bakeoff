@@ -14,7 +14,7 @@
   --ink:#14171c; --ink-soft:#4b535e; --ink-faint:#7c8590;
   --line:#dbe1e6; --line-strong:#c3cbd2;
   --accent:#c9762c; --accent-ink:#fff8f0;
-  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3; --tag-6:#a34f8c;
+  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3; --tag-6:#a34f8c; --tag-7:#7a6a4f;
   --shadow: 0 1px 2px rgba(20,23,28,.04), 0 18px 40px -24px rgba(20,23,28,.28);
   --radius: 3px;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -26,7 +26,7 @@
     --ink:#e9edf1; --ink-soft:#a7b0ba; --ink-faint:#6d7680;
     --line:#2b3036; --line-strong:#383e46;
     --accent:#e08a3e; --accent-ink:#1b1206;
-    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8; --tag-6:#c77db3;
+    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8; --tag-6:#c77db3; --tag-7:#b5a082;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 18px 40px -24px rgba(0,0,0,.6);
   }
 }
@@ -279,6 +279,18 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">10</td>
             <td>Yes</td>
           </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-7)"></span>deepseek-r1:14b</span></td>
+            <td>Q4_K_M</td>
+            <td class="num">32,768 <span style="color:var(--ink-faint)">/131K</span></td>
+            <td class="num">9.4 KB</td>
+            <td class="num">2,792</td>
+            <td class="num">1m 1s</td>
+            <td class="num">48.6 tok/s</td>
+            <td class="num">3</td>
+            <td class="num">0</td>
+            <td>No</td>
+          </tr>
           <tr class="hl">
             <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen3.8-27b-gsqrco <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(Vulkan)</span></span></td>
             <td>IQ3_S</td>
@@ -312,14 +324,19 @@ tr.hl td{background:var(--surface-2)}
     context deliberately throttled to 12-25% of their 262,144-token native
     max &mdash; a known necessity on this 16GB card, since the full native
     context blows the KV cache past available VRAM and forces a CPU/GPU
-    split that tanks throughput roughly 5&times;. The three smaller models
-    ran at their <strong>full native context</strong> with zero compromise,
-    confirmed 100% GPU-resident via <code>ollama ps</code> even at 262,144
-    for <code>gemma4:12b</code> &mdash; their weights (8-21B) are small
-    enough that even a huge KV cache doesn't overflow this card. None of
-    the qwen rows could have run anywhere near their advertised
-    262,144-token context on this hardware without the same collapse; the
-    three smaller models could, and did.</p>
+    split that tanks throughput roughly 5&times;. <code>deepseek-r1:14b</code>
+    needed the same treatment despite being a completely different model
+    family &mdash; at its full 131,072-token native context, <code>ollama
+    ps</code> showed it loaded 35% CPU / 65% GPU, so it's capped to 32,768
+    here too. Only three models (<code>gpt-oss:20b</code>,
+    <code>gemma4:latest</code>, <code>gemma4:12b</code>) ran at their
+    <strong>full native context</strong> with zero compromise, confirmed
+    100% GPU-resident via <code>ollama ps</code> even at 262,144 for
+    <code>gemma4:12b</code> &mdash; their weights (8-21B) are small enough
+    that even a huge KV cache doesn't overflow this card. Four of the seven
+    rows could not have run anywhere near their advertised native context
+    on this hardware without a throughput collapse; only those three
+    smaller models could, and did.</p>
 
     <p class="planning__prose">The last two rows aren't distinct models —
     both are <strong>other versions of the same Qwen3.8-27B</strong> tested
@@ -460,6 +477,35 @@ tr.hl td{background:var(--surface-2)}
         <p class="card__note">Larger and vision-capable, but neither faster
         nor more thorough than its smaller sibling here — the thinnest
         aria-* coverage of the four despite the extra parameters.</p>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-7)"></span>deepseek-r1:14b</div>
+            <div class="card__quant">14.8B (Qwen2 base) · Q4_K_M</div>
+          </div>
+          <a class="card__link" href="deepseek-r1-14b.html">View full page ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="deepseek-r1-14b.html" loading="lazy" title="deepseek-r1:14b preview"></iframe></div>
+        <div class="card__stats">
+          <div class="stat"><span class="k">Time</span><span class="v">1m 1s</span></div>
+          <div class="stat"><span class="k">Speed</span><span class="v">48.6 t/s</span></div>
+          <div class="stat"><span class="k">Breakpoints</span><span class="v">3</span></div>
+          <div class="stat"><span class="k">aria-*</span><span class="v">0</span></div>
+        </div>
+        <div class="card__swatches">
+          <span class="swatch" style="background:#667eea"></span>
+          <span class="swatch" style="background:#764ba2"></span>
+          <span class="swatch" style="background:#1a1a1a"></span>
+          <span class="swatch" style="background:#e5e7eb"></span>
+        </div>
+        <p class="card__note">Thinnest output in the whole bake-off: zero
+        aria-* attributes, no footer, no reduced-motion, and a concrete CSS
+        bug &mdash; <code>--background: 1</code>/<code>0</code> instead of
+        real colors, so the page never actually themes. Also needed the
+        same 32,768-context fix as the qwen rows; at its full 131,072
+        native context it split 35% CPU / 65% GPU on this card.</p>
       </article>
 
     </div>

@@ -1,0 +1,80 @@
+deepseek-r1:14b — same prompt.txt, same hardware, same methodology as the
+rest of this bake-off.
+
+Model: deepseek-r1:14b (ollama library tag) — DeepSeek-R1 distilled onto a
+Qwen2 14.8B base, Q4_K_M quant, native context 131,072, no custom
+Modelfile num_ctx override.
+
+FIRST ATTEMPT (default context) — DISCARDED:
+`ollama run deepseek-r1:14b --think=false --verbose` at this host's
+default OLLAMA_CONTEXT_LENGTH=262144 (capped to the model's own 131,072
+max) loaded the model split **35% CPU / 65% GPU** (23GB resident,
+confirmed via `ollama ps`) — the exact CPU/GPU KV-cache overflow pattern
+already documented elsewhere in this bake-off for the 27B qwen quants.
+Unlike gpt-oss:20b, gemma4:latest, and gemma4:12b (which all fit their
+full native context on this 16GB card), deepseek-r1:14b's Q4_K_M weights
+plus a 131,072-token KV cache do not fit together. This run was killed
+before completion and excluded — it would have been artificially slowed
+~5x by the CPU split, not a fair reading of the model.
+
+ACTUAL RUN (context explicitly capped, matching the qwen rows'
+treatment): called via ollama's OpenAI-compatible-style /api/chat
+endpoint instead of the CLI, with options.num_ctx=32768, think=false.
+Confirmed via `ollama ps` before generation: 12GB resident, 100% GPU, no
+CPU split.
+
+Request: POST http://127.0.0.1:11434/api/chat, model=deepseek-r1:14b,
+messages=[{role:user, content:<prompt.txt verbatim>}], stream=false,
+think=false, options.num_ctx=32768.
+
+Response:
+  prompt_eval_count:    246 tokens
+  prompt_eval_duration: 157.287ms
+  eval_count:           2,792 tokens
+  eval_duration:        57.512232s
+  eval rate:            48.55 tok/s
+  load_duration:        3.427s
+  total_duration:       61.101s (1m 1.1s)
+  done_reason:          stop
+
+IMPORTANT CAVEAT ON think=false: ollama's response included a separate
+non-empty `thinking` field (2,764 characters) alongside the final
+`content` — despite think=false being passed. Unlike qwen3.8-27b (which
+genuinely skips reasoning when told to) or gpt-oss:20b (whose lowest
+setting is "low", not off), deepseek-r1 appears to have no way to fully
+suppress its reasoning trace; think=false only changes whether that trace
+is returned as a separate structured field instead of inline `<think>`
+tags in the main content. The eval_count/eval_duration above include the
+tokens spent on this reasoning trace, not just the final HTML.
+
+Output: qwen3.8-27b-27b-vulkan.html-style extraction — content field
+parsed for the ```html code fence, no <think> leakage in the extracted
+HTML (it was cleanly separated into the `thinking` field). 9,609 bytes,
+well-formed (all tags balanced), but thin: 3 @media breakpoints, ZERO
+aria-* attributes anywhere in the document, no <footer> element, no
+prefers-reduced-motion, no localStorage theme persistence, and the FAQ
+accordion's clickable headers are <div>s with no keyboard operability
+(no button, no tabindex, no aria-expanded/aria-controls).
+
+Scored against the planning-experiment's 23-item checklist (score.py):
+17/23 raw. One flagged miss manually confirmed as a checklist false
+negative (same class as documented elsewhere in this project): the FAQ
+section is real and functional, just marked up as <section
+class="accordion"> rather than containing the literal word "faq" that the
+detector regex requires — the nav bar does link to a "FAQ" label, but
+that link is href="#" (a no-op), not anchored to the actual section,
+which is itself a minor real defect distinct from the scoring miss.
+Manually corrected score: 18/23 — the lowest of any model in this entire
+bake-off, and the only run with zero total aria-* coverage.
+
+ONE MORE CONCRETE BUG, found by reading the actual CSS rather than just
+running the checklist: the `:root` block declares
+`--background: 1;` (light) and `--background: 0;` (dark) — bare numbers,
+not colors — then uses `background-color: var(--background);` on `body`.
+A bare `1` or `0` is not a valid CSS `<color>` value, so this declaration
+is invalid and every browser ignores it, silently falling back to
+whatever the page's default background is (effectively white) regardless
+of which theme is active. The `--primary`, `--secondary`, `--text`, and
+`--border` tokens are all correctly defined as real hex colors — only
+`--background` is broken. This is a concrete, verifiable rendering defect,
+not a subjective completeness judgment.
