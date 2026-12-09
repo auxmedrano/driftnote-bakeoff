@@ -195,16 +195,16 @@ tr.hl td{background:var(--surface-2)}
   <div class="wrap">
     <div class="hero__eyebrow">Local model comparison</div>
     <h1>Four local models, one brief, one GPU.</h1>
-    <p>Qwen3.8-27B, gpt-oss:20b, and two Gemma4 variants were each given an
+    <p>Qwen3.8-27B, gpt-oss:20b, and two Gemma4 variants &mdash; later joined by deepseek-r1:14b and Qwen4-35B-A3B &mdash; were each given an
     identical prompt — build a self-contained landing page for a fictional
     note app called Driftnote — and run independently via direct Ollama CLI
     calls on the same 16GB card. No edits, no retries. What follows is what
     each one actually shipped.</p>
     <div class="hero__facts">
       <div class="hero__fact"><span class="k">Models tested</span><span class="v">4</span></div>
-      <div class="hero__fact"><span class="k">Fastest</span><span class="v">gpt-oss:20b</span></div>
+      <div class="hero__fact"><span class="k">Fastest</span><span class="v">qwen4-35b-a3b</span></div>
       <div class="hero__fact"><span class="k">Most complete</span><span class="v">qwen3.8-27b-q3</span></div>
-      <div class="hero__fact"><span class="k">Speed spread</span><span class="v">3.6×</span></div>
+      <div class="hero__fact"><span class="k">Speed spread</span><span class="v">4.8×</span></div>
     </div>
   </div>
 </section>
@@ -313,6 +313,18 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">55.6 tok/s</td>
             <td class="num">12</td>
             <td class="num">88</td>
+            <td>Yes</td>
+          </tr>
+          <tr class="hl">
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen4-35b-a3b <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(Strata)</span></span></td>
+            <td>Strata Compact</td>
+            <td class="num">131,072 <span style="color:var(--ink-faint)">/131K</span></td>
+            <td class="num">14.1 KB</td>
+            <td class="num">4,853</td>
+            <td class="num">36.1s</td>
+            <td class="num">135.4 tok/s</td>
+            <td class="num">4</td>
+            <td class="num">42</td>
             <td>Yes</td>
           </tr>
         </tbody>
@@ -506,6 +518,38 @@ tr.hl td{background:var(--surface-2)}
         real colors, so the page never actually themes. Also needed the
         same 32,768-context fix as the qwen rows; at its full 131,072
         native context it split 35% CPU / 65% GPU on this card.</p>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-5)"></span>qwen4-35b-a3b</div>
+            <div class="card__quant">35B MoE, 3B active · Strata Compact pack · Strata engine</div>
+          </div>
+          <a class="card__link" href="qwen4-35b-a3b-strata.html">View full page ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="qwen4-35b-a3b-strata.html" loading="lazy" title="qwen4-35b-a3b (Strata) preview"></iframe></div>
+        <div class="card__stats">
+          <div class="stat"><span class="k">Time</span><span class="v">36.1s</span></div>
+          <div class="stat"><span class="k">Speed</span><span class="v">135.4 t/s</span></div>
+          <div class="stat"><span class="k">Breakpoints</span><span class="v">4</span></div>
+          <div class="stat"><span class="k">aria-*</span><span class="v">42</span></div>
+        </div>
+        <div class="card__swatches">
+          <span class="swatch" style="background:#6c5ce7"></span>
+          <span class="swatch" style="background:#242536"></span>
+          <span class="swatch" style="background:#f8f9fa"></span>
+          <span class="swatch" style="background:#e4e4f0"></span>
+        </div>
+        <p class="card__note">The only model here that does not fit on the
+        card: a 35B mixture-of-experts run through
+        <a href="https://github.com/Niko1221/Strata">Strata</a>, which keeps
+        the active experts on the GPU and streams the rest from RAM and NVMe.
+        Still the fastest row in the bake-off &mdash; 4,853 tokens in 36
+        seconds, reasoning off like the other rows &mdash; and it scores
+        22/23 on the planning checklist, missing only a saved theme
+        (no <code>localStorage</code>). No <code>prefers-reduced-motion</code>.
+        Served over Strata's OpenAI-compatible endpoint, not Ollama.</p>
       </article>
 
     </div>

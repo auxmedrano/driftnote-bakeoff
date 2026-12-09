@@ -1,0 +1,614 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driftnote — Local-First Note-Taking</title>
+<style>
+/* Reset & base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+line-height: 1.6;
+color: var(--text);
+background: var(--bg);
+transition: background .3s, color .3s;
+}
+
+/* CSS custom properties — light mode default */
+:root {
+--bg: #f8f9fa;
+--bg-secondary: #ffffff;
+--text: #2d3436;
+--text-muted: #636e72;
+--accent: #6c5ce7;
+--accent-hover: #5b4cc4;
+--accent-glow: rgba(108,92,231,.15);
+--border: #dfe6e9;
+--card-shadow: 0 2px 8px rgba(0,0,0,.08);
+--header-bg: #ffffff;
+}
+
+/* Dark mode via prefers-color-scheme */
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) {
+--bg: #1a1a2e;
+--bg-secondary: #242536;
+--text: #e4e4f0;
+--text-muted: #9e9eb8;
+--accent: #7c6df2;
+--accent-hover: #6b5ce3;
+--accent-glow: rgba(124,109,242,.2);
+--border: #3a3a5c;
+--card-shadow: 0 2px 8px rgba(0,0,0,.3);
+--header-bg: #242536;
+}
+}
+
+/* Manual overrides */
+[data-theme="dark"] {
+--bg: #1a1a2e;
+--bg-secondary: #242536;
+--text: #e4e4f0;
+--text-muted: #9e9eb8;
+--accent: #7c6df2;
+--accent-hover: #6b5ce3;
+--accent-glow: rgba(124,109,242,.2);
+--border: #3a3a5c;
+--card-shadow: 0 2px 8px rgba(0,0,0,.3);
+--header-bg: #242536;
+}
+
+[data-theme="light"] {
+--bg: #f8f9fa;
+--bg-secondary: #ffffff;
+--text: #2d3436;
+--text-muted: #636e72;
+--accent: #6c5ce7;
+--accent-hover: #5b4cc4;
+--accent-glow: rgba(108,92,231,.15);
+--border: #dfe6e9;
+--card-shadow: 0 2px 8px rgba(0,0,0,.08);
+--header-bg: #ffffff;
+}
+
+/* Sticky header */
+.site-header {
+position: sticky;
+top: 0;
+z-index: 100;
+background: var(--header-bg);
+border-bottom: 1px solid var(--border);
+padding: .75rem 1.5rem;
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+
+.wordmark {
+font-size: 1.35rem;
+font-weight: 700;
+color: var(--accent);
+letter-spacing: -.02em;
+}
+
+.wordmark::after {
+content: "";
+display: inline-block;
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(--accent);
+margin-left: .3em;
+vertical-align: super;
+font-size: .4rem;
+}
+
+/* Hamburger */
+.hamburger-btn {
+display: none;
+background: none;
+border: none;
+cursor: pointer;
+padding: .5rem;
+color: var(--text);
+font-size: 1.5rem;
+line-height: 1;
+}
+
+.nav-list {
+list-style: none;
+display: flex;
+gap: 1.5rem;
+align-items: center;
+}
+
+.nav-list a {
+color: var(--text-muted);
+text-decoration: none;
+font-size: .9rem;
+font-weight: 500;
+transition: color .2s;
+}
+
+.nav-list a:hover,
+.nav-list a:focus { color: var(--accent); }
+
+/* Theme toggle */
+.theme-toggle {
+background: none;
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: .4rem .8rem;
+cursor: pointer;
+font-size: .85rem;
+color: var(--text-muted);
+transition: background .2s, color .2s;
+}
+
+.theme-toggle:hover { background: var(--accent-glow); }
+
+/* Responsive nav collapse */
+@media (max-width: 768px) {
+.hamburger-btn { display: block; }
+.nav-list {
+display: none;
+flex-direction: column;
+position: absolute;
+top: 100%;
+left: 0;
+right: 0;
+background: var(--header-bg);
+border-bottom: 1px solid var(--border);
+padding: .5rem 1.5rem;
+gap: .75rem;
+}
+.nav-list.open { display: flex; }
+.site-header { flex-wrap: wrap; }
+}
+
+/* Hero */
+.hero {
+text-align: center;
+padding: 4rem 1.5rem 3rem;
+max-width: 800px;
+margin: 0 auto;
+}
+
+.hero h1 {
+font-size: clamp(1.8rem, 4vw, 3rem);
+font-weight: 800;
+color: var(--text);
+line-height: 1.2;
+letter-spacing: -.03em;
+margin-bottom: .5rem;
+}
+
+.hero p {
+font-size: clamp(.95rem, 1.5vw, 1.15rem);
+color: var(--text-muted);
+max-width: 540px;
+margin: 0 auto .75rem;
+}
+
+.cta-btn {
+display: inline-block;
+background: var(--accent);
+color: #fff;
+border: none;
+border-radius: 8px;
+padding: .7rem 1.6rem;
+font-size: 1rem;
+font-weight: 600;
+cursor: pointer;
+transition: background .2s, transform .15s;
+margin-top: .5rem;
+}
+
+.cta-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+/* Features */
+.features-section {
+padding: 3rem 1.5rem;
+background: var(--bg-secondary);
+border-top: 1px solid var(--border);
+border-bottom: 1px solid var(--border);
+}
+
+.features-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 1.5rem;
+max-width: 960px;
+margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+.features-grid { grid-template-columns: 1fr; }
+}
+
+.feature-card {
+background: var(--bg);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 1.5rem;
+box-shadow: var(--card-shadow);
+transition: box-shadow .2s;
+}
+
+.feature-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+
+.feature-card h3 {
+font-size: 1.05rem;
+font-weight: 700;
+color: var(--text);
+margin-bottom: .4rem;
+}
+
+.feature-card p {
+font-size: .9rem;
+color: var(--text-muted);
+}
+
+.feature-icon {
+font-size: 1.6rem;
+margin-bottom: .5rem;
+display: block;
+}
+
+/* Pricing */
+.pricing-section {
+padding: 3rem 1.5rem;
+}
+
+.pricing-grid {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 1.5rem;
+max-width: 700px;
+margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+.pricing-grid { grid-template-columns: 1fr; }
+}
+
+.pricing-card {
+background: var(--bg-secondary);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 2rem 1.5rem;
+box-shadow: var(--card-shadow);
+position: relative;
+}
+
+.pricing-card.recommended {
+border: 2px solid var(--accent);
+background: var(--accent-glow);
+}
+
+.pricing-card .badge {
+position: absolute;
+top: -1px;
+right: 1rem;
+background: var(--accent);
+color: #fff;
+font-size: .75rem;
+font-weight: 600;
+padding: .3rem .7rem;
+border-radius: 0 0 8px 8px;
+}
+
+.pricing-card h3 {
+font-size: 1.2rem;
+font-weight: 700;
+color: var(--text);
+margin-bottom: .25rem;
+}
+
+.price {
+font-size: 2rem;
+font-weight: 800;
+color: var(--accent);
+margin-bottom: .5rem;
+}
+
+.pricing-card ul {
+list-style: none;
+margin-bottom: 1rem;
+}
+
+.pricing-card li {
+font-size: .9rem;
+color: var(--text-muted);
+padding: .3rem 0;
+border-bottom: 1px solid var(--border);
+}
+
+.pricing-card li::before {
+content: "✓ ";
+color: var(--accent);
+font-weight: 700;
+}
+
+/* FAQ */
+.faq-section {
+padding: 3rem 1.5rem;
+background: var(--bg-secondary);
+border-top: 1px solid var(--border);
+}
+
+.faq-container {
+max-width: 700px;
+margin: 0 auto;
+}
+
+.faq-item {
+border-bottom: 1px solid var(--border);
+margin-bottom: .25rem;
+}
+
+.faq-trigger {
+width: 100%;
+background: none;
+border: none;
+padding: 1rem 0;
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 1rem;
+font-weight: 600;
+color: var(--text);
+cursor: pointer;
+transition: color .2s;
+}
+
+.faq-trigger:hover,
+.faq-trigger:focus { color: var(--accent); }
+
+.faq-trigger[aria-expanded="true"] { color: var(--accent); }
+
+.faq-arrow {
+font-size: 1rem;
+transition: transform .3s;
+color: var(--text-muted);
+}
+
+.faq-arrow.open { transform: rotate(180deg); }
+
+.faq-panel {
+max-height: 0;
+overflow: hidden;
+transition: max-height .35s ease, padding .35s ease;
+font-size: .9rem;
+color: var(--text-muted);
+padding: 0 1rem;
+}
+
+.faq-panel.open {
+max-height: 200px;
+padding: .75rem 1rem 1rem;
+}
+
+/* Footer */
+.site-footer {
+padding: 2rem 1.5rem;
+text-align: center;
+font-size: .85rem;
+color: var(--text-muted);
+border-top: 1px solid var(--border);
+}
+
+/* Section headings */
+.section-title {
+font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+font-weight: 700;
+color: var(--text);
+text-align: center;
+margin-bottom: 1.5rem;
+letter-spacing: -.02em;
+}
+
+/* Focus outlines */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<header class="site-header" role="banner">
+<span class="wordmark" aria-label="Driftnote logo">Driftnote</span>
+<button class="hamburger-btn" aria-label="Toggle navigation" aria-expanded="false" id="hamburger">&#9775;</button>
+<nav aria-label="Main navigation">
+<ul class="nav-list" id="navList" role="list">
+<li><a href="#features">Features</a></li>
+<li><a href="#pricing">Pricing</a></li>
+<li><a href="#faq">FAQ</a></li>
+</ul>
+</nav>
+<button class="theme-toggle" aria-label="Toggle dark/light mode" id="themeToggle">☢ Theme</button>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-heading">
+<h1 id="hero-heading">Your thoughts, on your device.</h1>
+<p>Driftnote is a local-first note-taking app that keeps every word in your pocket — no cloud, no subscriptions, no compromise. Fast, private, and yours forever.</p>
+<button class="cta-btn" aria-label="Download Driftnote">Get Driftnote</button>
+</section>
+
+<section class="features-section" id="features" aria-labelledby="features-heading">
+<h2 class="section-title" id="features-heading">Why Driftnote?</h2>
+<div class="features-grid">
+<article class="feature-card">
+<span class="feature-icon" aria-hidden="true">⚡</span>
+<h3>Instant & Offline</h3>
+<p>Zero latency. Every note lives on your device and loads in milliseconds — even without internet.</p>
+</article>
+<article class="feature-card">
+<span class="feature-icon" aria-hidden="true">🔒</span>
+<h3>Private by Design</h3>
+<p>No servers, no telemetry. Your notes never leave your hardware unless you choose to share them.</p>
+</article>
+<article class="feature-card">
+<span class="feature-icon" aria-hidden="true">📐</span>
+<h3>Structured Freedom</h3>
+<p>Markdown, nested folders, and flexible tags — organize the way your brain actually thinks.</p>
+</article>
+</div>
+</section>
+
+<section class="pricing-section" id="pricing" aria-labelledby="pricing-heading">
+<h2 class="section-title" id="pricing-heading">Simple Pricing</h2>
+<div class="pricing-grid">
+<article class="pricing-card">
+<h3>Free</h3>
+<p class="price">$0</p>
+<ul role="list">
+<li>Unlimited notes</li>
+<li>Markdown editor</li>
+<li>Local search</li>
+<li>Single device sync</li>
+</ul>
+<button class="cta-btn" aria-label="Start with Free plan">Start Free</button>
+</article>
+<article class="pricing-card recommended">
+<span class="badge" aria-label="Recommended tier">Recommended</span>
+<h3>Pro</h3>
+<p class="price">$4/mo</p>
+<ul role="list">
+<li>Everything in Free</li>
+<li>Multi-device sync</li>
+<li>Encrypted backups</li>
+<li>Priority support</li>
+<li>Custom themes</li>
+</ul>
+<button class="cta-btn" aria-label="Upgrade to Pro plan">Go Pro</button>
+</article>
+</div>
+</section>
+
+<section class="faq-section" id="faq" aria-labelledby="faq-heading">
+<h2 class="section-title" id="faq-heading">Frequently Asked Questions</h2>
+<div class="faq-container" role="list">
+
+<div class="faq-item" role="listitem">
+<button class="faq-trigger" aria-expanded="false" aria-controls="faq1" id="faq1-trigger">
+<span>Is Driftnote really local-first?</span>
+<span class="faq-arrow" aria-hidden="true">▼</span>
+</button>
+<div class="faq-panel" id="faq1" role="region" aria-labelledby="faq1-trigger">
+<p>Yes. Every note is stored on your device's filesystem. There is no server in the middle — your data stays with you, always.</p>
+</div>
+</div>
+
+<div class="faq-item" role="listitem">
+<button class="faq-trigger" aria-expanded="false" aria-controls="faq2" id="faq2-trigger">
+<span>Can I sync across devices?</span>
+<span class="faq-arrow" aria-hidden="true">▼</span>
+</button>
+<div class="faq-panel" id="faq2" role="region" aria-labelledby="faq2-trigger">
+<p>Pro plan users can sync encrypted note bundles between their own devices via peer-to-peer transfer. No third-party cloud involved.</p>
+</div>
+</div>
+
+<div class="faq-item" role="listitem">
+<button class="faq-trigger" aria-expanded="false" aria-controls="faq3" id="faq3-trigger">
+<span>What formats does Driftnote support?</span>
+<span class="faq-arrow" aria-hidden="true">▼</span>
+</button>
+<div class="faq-panel" id="faq3" role="region" aria-labelledby="faq3-trigger">
+<p>Markdown, plain text, and rich structured notes. You can export to JSON or Markdown at any time.</p>
+</div>
+</div>
+
+<div class="faq-item" role="listitem">
+<button class="faq-trigger" aria-expanded="false" aria-controls="faq4" id="faq4-trigger">
+<span>Is there a free trial for Pro?</span>
+<span class="faq-arrow" aria-hidden="true">▼</span>
+</button>
+<div class="faq-panel" id="faq4" role="region" aria-labelledby="faq4-trigger">
+<p>Absolutely. Every new account gets a 14-day Pro trial — no credit card required.</p>
+</div>
+</div>
+
+</div>
+</section>
+
+</main>
+
+<footer class="site-footer" role="contentinfo">
+<p>&copy; 2024 Driftnote. Built with care, stored on your device.</p>
+</footer>
+
+<script>
+(function () {
+// Hamburger toggle
+const hamburger = document.getElementById('hamburger');
+const navList = document.getElementById('navList');
+
+hamburger.addEventListener('click', function () {
+const expanded = this.getAttribute('aria-expanded') === 'true';
+this.setAttribute('aria-expanded', String(!expanded));
+navList.classList.toggle('open');
+});
+
+// Theme toggle — cycles: auto → light → dark → auto
+let themeState = 0; // 0=auto, 1=light, 2=dark
+const themeToggle = document.getElementById('themeToggle');
+
+themeToggle.addEventListener('click', function () {
+themeState = (themeState + 1) % 3;
+if (themeState === 0) {
+document.documentElement.removeAttribute('data-theme');
+this.textContent = '☢ Theme';
+} else if (themeState === 1) {
+document.documentElement.setAttribute('data-theme', 'light');
+this.textContent = '☀ Light';
+} else {
+document.documentElement.setAttribute('data-theme', 'dark');
+this.textContent = '☾ Dark';
+}
+});
+
+// FAQ accordion — one open at a time
+const triggers = document.querySelectorAll('.faq-trigger');
+
+triggers.forEach(function (btn) {
+btn.addEventListener('click', function () {
+const panelId = this.getAttribute('aria-controls');
+const panel = document.getElementById(panelId);
+const arrow = this.querySelector('.faq-arrow');
+const isOpen = this.getAttribute('aria-expanded') === 'true';
+
+// Close all others first
+triggers.forEach(function (other) {
+if (other !== btn && other.getAttribute('aria-expanded') === 'true') {
+const otherPanel = document.getElementById(other.getAttribute('aria-controls'));
+const otherArrow = other.querySelector('.faq-arrow');
+other.setAttribute('aria-expanded', 'false');
+otherPanel.classList.remove('open');
+otherArrow.classList.remove('open');
+}
+});
+
+if (isOpen) {
+this.setAttribute('aria-expanded', 'false');
+panel.classList.remove('open');
+arrow.classList.remove('open');
+} else {
+this.setAttribute('aria-expanded', 'true');
+panel.classList.add('open');
+arrow.classList.add('open');
+}
+});
+});
+})();
+</script>
+
+</body>
+</html>
+```

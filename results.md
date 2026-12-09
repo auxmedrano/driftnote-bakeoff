@@ -13,6 +13,7 @@ calls — no MCP tooling in the loop, no worker-imposed timeout.
 | `deepseek-r1:14b` | Q4_K_M | 32,768 / 131,072 native | 9.4 KB | 2,792 | 1m 1s | 48.6 tok/s | 3 | 0 | No | No |
 | `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 32,768 / 262,144 native | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
 | `qwen3.8-27b-ad-mtp` | IQ4_XS/IQ3_S mixed | 64,256 / 262,144 native | 49.9 KB | 52,292 | 15m 41s | 55.6 tok/s | 12 | 88 | Yes | Yes |
+| `qwen4-35b-a3b` (Strata) | Strata Compact pack | 131,072 / 131,072 | 14.1 KB | 4,853 | 36.1s | 135.4 tok/s | 4 | 42 | Yes | No |
 
 **Context window is not equal across rows, and that matters.** The three
 qwen configs all had their context deliberately throttled to 12-25% of
@@ -286,6 +287,24 @@ which matched gpt-oss:20b's own-plan checklist score but was ~3.6x slower
 and produced *fewer* responsive breakpoints despite a longer, more
 detailed plan.
 
+## Qwen4-35B-A3B on Strata (added 2026-12-08)
+
+The last row is the only model that does **not fit in the card's 16GB**. It is a
+35B mixture-of-experts (3B active per token) run through
+[Strata](https://github.com/Niko1221/Strata), which keeps the active experts on the
+GPU and streams the rest from RAM and NVMe, using Strata's own "Compact" pack rather
+than a GGUF. It was served over Strata's OpenAI-compatible endpoint (not Ollama),
+with reasoning turned off (`reasoning_effort: none`) to match the other rows'
+no-thinking baseline. The prompt tokenized to 270 tokens.
+
+- **Fastest row in the bake-off:** 4,853 tokens in 36.1s (135.4 tok/s), faster than
+  `gpt-oss:20b` while producing nearly twice the page.
+- **Planning checklist (`planning-experiment/score.py`): 22/23**, tied with
+  `gemma4:latest`. The one miss is `theme_persisted_localstorage`: the manual theme
+  toggle works but is not remembered across reloads. No `prefers-reduced-motion`.
+- Output: [`qwen4-35b-a3b-strata.html`](qwen4-35b-a3b-strata.html), raw response in
+  `qwen4-35b-a3b-strata.raw.txt`. Single run, no retries.
+
 ## Files
 
 - `prompt.txt` — the exact prompt sent to every model
@@ -303,3 +322,6 @@ detailed plan.
 - `qwen3.8-27b-atomicchat-32k.html` / `qwen3.8-27b-atomicchat-32k.raw.txt`
   — the controlled 32,768-context test of the same model/config, which did
   not finish (invalid, truncated HTML), see above
+- `qwen4-35b-a3b-strata.html` / `qwen4-35b-a3b-strata.raw.txt` — Qwen4-35B-A3B on
+  Strata (the raw file is the model's text response; Strata's API, not a CLI
+  transcript), see above
