@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Driftnote — notes that live on your device</title>
+<style>
+  /* ---------- Palette ---------- */
+  :root {
+    --ink:    #243440;
+    --ink-soft: #516672;
+    --paper:  #f6f5f1;
+    --panel:  #ffffff;
+    --panel-soft: #f1efe9;
+    --line:   #d7d8d2;
+    --accent: #2e6f8c;      /* slate blue */
+    --accent-deep: #1d4e67; /* recommended tier / dark */
+    --warm:   #c8954a;      /* amber highlight */
+    --warm-soft: #f4e8d8;
+    --shadow: rgba(36, 52, 64, .12);
+  }
+
+  /* Automatic dark mode: only when the user has not overridden */
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) {
+      --ink:      #e7eae9;
+      --ink-soft: #9ba3a2;
+      --paper:    #121817;
+      --panel:    #1a2221;
+      --panel-soft: #1c2625;
+      --line:     #2c3a39;
+      --accent:   #4f9fc0;
+      --accent-deep: #4f9fc0;
+      --warm:     #e0a966;
+      --warm-soft: #33261b;
+      --shadow:   rgba(0, 0, 0, .38);
+    }
+  }
+
+  /* Manual overrides */
+  html[data-theme="dark"] {
+    --ink:      #e7eae9;
+    --ink-soft: #9ba3a2;
+    --paper:    #121817;
+    --panel:    #1a2221;
+    --panel-soft: #1c2625;
+    --line:     #2c3a39;
+    --accent:   #4f9fc0;
+    --accent-deep: #4f9fc0;
+    --warm:     #e0a966;
+    --warm-soft: #33261b;
+    --shadow:   rgba(0, 0, 0, .38);
+  }
+  html[data-theme="light"] {
+    --ink:      #243440;
+    --ink-soft: #516672;
+    --paper:    #f6f5f1;
+    --panel:    #ffffff;
+    --panel-soft: #f1efe9;
+    --line:     #d7d8d2;
+    --accent:   #2e6f8c;
+    --accent-deep: #1d4e67;
+    --warm:     #c8954a;
+    --warm-soft: #f4e8d8;
+    --shadow:   rgba(36, 52, 64, .12);
+  }
+
+  /* ---------- Base typography ---------- */
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { margin: 0.2em 0 0.4em; line-height: 1.2; }
+  h1 { font-size: clamp(2rem, 4.5vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.4rem, 2.5vw, 2.1rem); font-weight: 700; letter-spacing: -0.01em; }
+  h3 { font-size: 1.05rem; font-weight: 600; }
+  p  { margin: 0.4em 0 0.6em; }
+
+  /* ---------- Layout helpers ---------- */
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 clamp(1rem, 4vw, 2.5rem);
+  }
+  section { padding: clamp(3rem, 6vw, 6rem) 0; }
+
+  /* ---------- Sticky header ---------- */
+  header.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.7rem clamp(1rem, 4vw, 2.5rem);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .wordmark {
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .wordmark::before { content: "☁"; margin-right: 0.35em; color: var(--warm); }
+
+  nav.main-nav ul {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  nav.main-nav a {
+    color: var(--ink);
+    text-decoration: none;
+    padding: 0.3rem 0.4rem;
+    border-radius: 6px;
+  }
+  nav.main-nav a:hover { background: var(--panel-soft); }
+
+  /* Hamburger button: hidden on wider screens */
+  .nav-toggle {
+    display: none;
+    font-family: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--ink);
+    background: var(--panel-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+  }
+  .nav-toggle:hover { background: var(--warm-soft); }
+
+  /* ---------- Collapse nav below 768px ---------- */
+  @media (max-width: 767px) {
+    .nav-toggle { display: inline-block; }
+    nav.main-nav { display: none; }
+    nav.main-nav.is-open { display: block; }
+    nav.main-nav.is-open ul {
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    nav.main-nav.is-open {
+      margin-top: 0.6rem;
+    }
+    .header-inner { flex-wrap: wrap; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-top: clamp(4rem, 8vw, 7rem);
+  }
+  .hero .subhead {
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    max-width: 34em;
+  }
+  .hero .eyebrow {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--warm);
+    font-weight: 600;
+  }
+
+  .cta {
+    display: inline-block;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--accent-deep);
+    border: none;
+    border-radius: 10px;
+    padding: 0.8rem 1.6rem;
+    cursor: pointer;
+    box-shadow: 0 3px 10px var(--shadow);
+  }
+  html[data-theme="dark"] .cta, html:not([data-theme]) .cta { /* keep readable */ }
+  .cta:hover { background: var(--accent); }
+  .cta:focus-visible,
+  .nav-toggle:focus-visible,
+  .faq-trigger:focus-visible { outline: 3px solid var(--warm); outline-offset: 3px; }
+
+  /* ---------- Features (3 columns) ---------- */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .feature {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.4rem;
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .feature .icon { font-size: 1.6rem; color: var(--accent); }
+  @media (max-width: 767px) {
+    .features-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Pricing ---------- */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+    align-items: stretch;
+  }
+  .tier {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1.6rem;
+    box-shadow: 0 2px 6px var(--shadow);
+    position: relative;
+  }
+  .tier.recommended {
+    border: 2px solid var(--accent);
+    background: var(--panel-soft);
+  }
+  .tier .badge {
+    position: absolute;
+    top: -0.6em;
+    left: 1.2rem;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+  .tier .price { font-size: 1.6rem; font-weight: 700; }
+  .tier ul { margin: 0.6rem 0 0; padding-left: 1.2em; font-size: 0.9rem; color: var(--ink-soft); }
+  @media (max-width: 767px) {
+    .pricing-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- FAQ accordion ---------- */
+  .faq-list { margin-top: 1.5rem; }
+  .faq-item {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 2px 4px var(--shadow);
+  }
+  .faq-trigger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    padding: 1rem 1.2rem;
+    cursor: pointer;
+    text-align: left;
+  }
+  .faq-trigger:hover { background: var(--panel-soft); }
+  .faq-trigger .chevron { font-size: 1rem; color: var(--accent); transition: transform .2s; }
+  .faq-trigger[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+  .faq-panel {
+    padding: 0.6rem 1.2rem 1rem;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--line);
+    background: var(--panel-soft);
+  }
+
+  /* ---------- Footer ---------- */
+  footer.site-footer {
+    border-top: 1px solid var(--line);
+    padding: 1.5rem clamp(1rem, 4vw, 2.5rem);
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    background: var(--panel);
+  }
+
+  /* Theme toggle button */
+  .theme-toggle {
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--ink);
+    background: var(--panel-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.4rem 0.7rem;
+    cursor: pointer;
+  }
+  .theme-toggle:hover { background: var(--warm-soft); }
+</style>
+</head>
+<body>
+
+<header class="site-header" role="banner">
+  <div class="header-inner">
+    <a class="wordmark" href="#top" aria-label="Driftnote home">Driftnote</a>
+
+    <nav class="main-nav" id="mainNav" aria-label="Primary navigation">
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+
+    <button class="nav-toggle" id="navToggle"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="mainNav">&#9776;</button>
+
+    <button class="theme-toggle" id="themeToggle"
+            aria-label="Toggle light or dark mode">&#9788;</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <p class="eyebrow">Local-first. Private by design.</p>
+      <h1 id="hero-title">Your notes, on your device. Not anyone else's.</h1>
+      <p class="subhead">Driftnote keeps every note on your machine — no servers, no sync, no surveillance. Fast search, offline access, and plain-text files you can actually own.</p>
+      <button class="cta" type="button" aria-label="Download Driftnote free">Download for free</button>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <h2 id="features-title">Built for people who keep their own data</h2>
+      <div class="features-grid">
+        <article class="feature">
+          <div class="icon" aria-hidden="true">&#9783;</div>
+          <h3>Offline-first</h3>
+          <p>Everything works with no connection. Notes, search, and tags all run locally — no cloud round-trips.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">&#128269;</div>
+          <h3>Instant search</h3>
+          <p>A fast, indexed full-text search across every note you've written, with fuzzy matching and tag filters.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">&#128220;</div>
+          <h3>Plain text, portable</h3>
+          <p>Notes are stored as plain-text files you control. Export, back up, or migrate whenever you like.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" aria-labelledby="pricing-title">
+    <div class="wrap">
+      <h2 id="pricing-title">Simple, honest pricing</h2>
+      <div class="pricing-grid">
+        <article class="tier" aria-label="Free plan">
+          <h3>Free</h3>
+          <p class="price">$0</p>
+          <ul>
+            <li>Unlimited notes</li>
+            <li>Full-text search</li>
+            <li>Local storage &amp; export</li>
+          </ul>
+        </article>
+        <article class="tier recommended" aria-label="Pro plan, recommended">
+          <span class="badge" aria-hidden="true">Recommended</span>
+          <h3>Pro</h3>
+          <p class="price">$4/mo</p>
+          <ul>
+            <li>Everything in Free</li>
+            <li>Encrypted note vault</li>
+            <li>Priority support</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div class="faq-list">
+
+        <div class="faq-item">
+          <button class="faq-trigger" id="q1" aria-expanded="false" aria-controls="a1">
+            <span>Where do my notes actually live?</span>
+            <span class="chevron" aria-hidden="true">&#9660;</span>
+          </button>
+          <div class="faq-panel" id="a1" role="region" aria-labelledby="q1" hidden>
+            <p>All notes are stored as plain-text files on your own device. Nothing is sent to a server, and no account is required.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-trigger" id="q2" aria-expanded="false" aria-controls="a2">
+            <span>Can I sync between devices?</span>
+            <span class="chevron" aria-hidden="true">&#9660;</span>
+          </button>
+          <div class="faq-panel" id="a2" role="region" aria-labelledby="q2" hidden>
+            <p>Driftnote is deliberately local-first. If you want multi-device access, you can export your notes and carry them on your own storage or a drive you control.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-trigger" id="q3" aria-expanded="false" aria-controls="a3">
+            <span>Is my data encrypted?</span>
+            <span class="chevron" aria-hidden="true">&#9660;</span>
+          </button>
+          <div class="faq-panel" id="a3" role="region" aria-labelledby="q3" hidden>
+            <p>On the Pro tier, notes are stored in an encrypted vault. On the Free tier, notes remain plain text that you fully control.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-trigger" id="q4" aria-expanded="false" aria-controls="a4">
+            <span>What happens if I stop paying for Pro?</span>
+            <span class="chevron" aria-hidden="true">&#9660;</span>
+          </button>
+          <div class="faq-panel" id="a4" role="region" aria-labelledby="q4" hidden>
+            <p>You keep every note you've written. The encrypted vault simply becomes plain-text storage again, and you retain full access to your files.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer" role="contentinfo">
+  <div class="wrap">
+    <p>Driftnote is a fictional product. This page is a demo — no data is collected, and nothing leaves your device.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var navToggle = document.getElementById("navToggle");
+  var nav       = document.getElementById("mainNav");
+
+  // Hamburger menu toggle (keyboard-friendly button)
+  navToggle.addEventListener("click", function () {
+    var open = nav.classList.toggle("is-open");
+    navToggle.setAttribute("aria-expanded", String(open));
+  });
+
+  // FAQ accordion: click to expand/collapse, only one open at a time
+  var triggers = document.querySelectorAll(".faq-trigger");
+
+  function closeAll() {
+    triggers.forEach(function (btn) {
+      var panelId = btn.getAttribute("aria-controls");
+      var panel = document.getElementById(panelId);
+      if (panel) { panel.hidden = true; }
+      btn.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  triggers.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var panelId = btn.getAttribute("aria-controls");
+      var panel = document.getElementById(panelId);
+      if (!panel) return;
+
+      // If this button is already open, close everything.
+      if (btn.getAttribute("aria-expanded") === "true") {
+        closeAll();
+        return;
+      }
+      // Otherwise: close all others, then open this one.
+      closeAll();
+      panel.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+    });
+  });
+
+  // Theme toggle: overrides prefers-color-scheme.
+  var themeToggle = document.getElementById("themeToggle");
+
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark" || t === "light") return t;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  themeToggle.addEventListener("click", function () {
+    var now = currentTheme();
+    var target = now === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", target);
+    themeToggle.setAttribute("aria-label",
+      "Switch to " + (target === "dark" ? "dark" : "light") + " mode");
+  });
+})();
+</script>
+
+</body>
+</html>

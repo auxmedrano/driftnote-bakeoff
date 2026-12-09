@@ -1,0 +1,102 @@
+# Driftnote Landing Page — Design Plan
+
+## 1. Color Palette
+
+Seven tokens, defined as CSS custom properties with light-mode defaults and dark-mode overrides via `prefers-color-scheme`. A manual toggle button swaps the `.dark` class onto `<html>`, overriding the media query regardless of system preference.
+
+- **Background** — `#F6F5F3` (light) / `#1A1A2E` (dark). A warm off-white with a faint paper-like quality for light mode, and a deep navy-tinted charcoal for dark mode. This echoes the "local-first" ethos—quiet, grounded, not clinical white.
+- **Surface** — `#FFFFFF` (light) / `#24253B` (dark). Cards, feature boxes, pricing tiers, and FAQ panels sit on a slightly lighter surface than the background, creating subtle depth without heavy shadows. In dark mode it lifts to a muted indigo-gray so content doesn't vanish into the page.
+- **Ink/Text** — `#2B2B30` (light) / `#E4E5F0` (dark). A near-black with a tiny cool bias for body copy in light mode; a soft lavender-white for dark mode, keeping readability high without harsh contrast.
+- **Muted Text** — `#8C8C92` (light) / `#9A9AAE` (dark). Used for subheadlines, secondary labels, and FAQ collapsed-state hints. It's clearly subordinate to ink but still legible—roughly 50% opacity of the primary text color.
+- **Border** — `#D8D7D4` (light) / `#3A3B4E` (dark). Thin structural lines around feature cards, pricing tables, and accordion panels. Neutral enough to frame content without competing with it.
+- **Accent** — `#5C6BCF` (both modes). A medium-saturated indigo-blue that reads as "trustworthy but creative." Used for the CTA button background, the recommended-tier highlight ring, and link hover states. It stays identical in both modes because it's a brand anchor color.
+- **Accent-text** — `#FFFFFF` (on accent backgrounds). The text rendered on top of accent-colored surfaces (CTA button label, recommended badge) is pure white to maximize contrast against the indigo.
+
+## 2. Typography
+
+No external web fonts or CDNs are used. Everything runs on system font stacks.
+
+**Display stack:** `"Georgia", "Palatino Linotype", "Book Antiqua", Palatino, serif` — a serif stack for the hero headline and section headings, giving the page an editorial, thoughtful tone that matches a note-taking product.
+
+**Body stack:** `"Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif` — a clean sans-serif stack for body copy, feature descriptions, pricing details, FAQ answers, nav links, and button labels.
+
+**Type scale:**
+
+- Hero headline: `2.75rem` (≈44px), display font, weight 600
+- Hero subheadline: `1.15rem`, body font, weight 400
+- Section headings (Features, Pricing, FAQ): `1.8rem`, display font, weight 500
+- Feature card titles: `1.25rem`, body font, weight 600
+- Body copy / descriptions: `1rem` base size throughout
+- FAQ question labels: `1.1rem`, body font, weight 500
+- FAQ answer text: `0.95rem`, body font, weight 400
+- Pricing tier name: `1.3rem`, display font, weight 600
+- Pricing price amount: `2rem`, display font, weight 700
+- Footer text: `0.85rem`, body font, weight 400
+
+## 3. Layout
+
+All sections share a common max-width container of `1440px` with generous padding (`2rem` horizontal) at wide widths, narrowing to `1rem` at narrow widths.
+
+**Header:**
+- **1440px:** Sticky `<header>` with the wordmark ("Driftnote") on the left and four nav links (Features, Pricing, FAQ, Download) spread across the right side in a single flex row. A dark-mode toggle icon sits far right.
+- **768px:** Same horizontal layout, but padding tightens to `1rem`. Nav links remain visible as a flex row; no collapse yet.
+- **375px:** The nav links disappear from the flex row and are replaced by a hamburger button (three-line icon). Clicking it reveals a vertically stacked dropdown panel of nav links below the header bar, each link full-width for easy tapping.
+
+**Hero:**
+- **1440px:** Full-width section with the headline centered, subheadline below it, and a single CTA button beneath that. Generous vertical padding (`4rem` top/bottom). The headline spans roughly half the container width.
+- **768px:** Same centered layout but padding drops to `3rem`. Headline wraps naturally; CTA button remains full-width or auto-width depending on label length.
+- **375px:** Padding compresses to `2rem`. Headline font may shrink slightly via a responsive clamp. Subheadline and CTA stack vertically with tight spacing.
+
+**Features (3-column):**
+- **1440px:** Three cards in a CSS grid (`grid-template-columns: 1fr 1fr 1fr`) with `1.5rem` gap between them. Each card has a surface background, border, title, and description text.
+- **768px:** Still three columns but gap narrows to `1rem`. Cards may compress slightly in width; text wraps naturally inside each.
+- **375px:** The grid collapses to a single column (`grid-template-columns: 1fr`). Each card stacks vertically, full-width, with the border and surface still visible.
+
+**Pricing (2 tiers):**
+- **1440px:** Two cards side-by-side in a two-column grid. The "Pro" tier gets a thicker accent-colored border ring and a small "Recommended" badge at its top corner. Both cards show tier name, price, feature list, and CTA button.
+- **768px:** Still two columns but gap narrows to `0.75rem`. Cards compress; the recommended badge remains visible.
+- **375px:** Grid collapses to single column. Free tier stacks above Pro tier. The accent ring and badge are still clearly visible on the Pro card.
+
+**FAQ (accordion):**
+- **1440px:** A single-column list of accordion items, each with a question row and a collapsible answer panel below it. Items have surface background and border. Padding is generous (`2rem` horizontal).
+- **768px:** Same single-column layout, padding tightens to `1rem`. Each item remains full-width.
+- **375px:** Same structure; items are full-width with tighter padding (`0.75rem`). Question text may wrap to two lines if long.
+
+**Footer:**
+- **1440px:** A `<footer>` with a horizontal flex row containing three groups: a short "About" blurb, a column of links (Privacy, Terms, Contact), and a copyright line. Generous padding.
+- **768px:** The three groups remain in a flex row but spacing tightens. Text wraps naturally.
+- **375px:** Groups stack vertically into a single column. Each group is full-width with clear separation via border-top or margin.
+
+## 4. Accordion Behavior
+
+Each FAQ item is structured as: a `<button>` (the question trigger) followed by a `<div>` (the answer panel). The JS logic works as follows:
+
+1. **On click of any question button:** The script first checks whether that specific item is already open. If it is, it closes it (sets the answer panel's `display` to `none`, sets `aria-expanded="false"` on the button). If it is closed, it opens it.
+2. **Single-open guarantee:** Before opening any item, the script iterates over all other FAQ buttons and forcibly closes every one that is currently open—setting their answer panels to `display: none` and their `aria-expanded` to `"false"`. This ensures exactly one item is open at any moment. No two items can be simultaneously expanded.
+3. **Transition:** The answer panel toggles between `display: none` (collapsed) and `display: block` (expanded). A CSS transition on `max-height` provides a smooth slide-open effect: the panel starts with `overflow: hidden` and `max-height: 0`, then animates to its natural content height when opened.
+4. **Initial state:** All items start collapsed (`aria-expanded="false"`, panels hidden).
+
+## 5. Accessibility Checklist
+
+**Accordion items:**
+- Each question `<button>` carries `aria-expanded="true"` or `"false"` depending on its current state, toggled by JS on click.
+- Each answer `<div>` carries an `id` that is referenced by the button's `aria-controls` attribute, linking the trigger to its controlled panel.
+- Keyboard operability: The question buttons are native `<button>` elements, so they receive focus via Tab key and activate via Enter or Space. No custom keyboard handler is needed beyond standard button behavior.
+
+**Hamburger menu toggle:**
+- The hamburger button carries `aria-label="Open navigation menu"` (or dynamically updates to `"Close navigation menu"` when open) so screen-reader users understand its purpose.
+- It also carries `aria-expanded="true"/"false"` toggled on click, signaling whether the nav panel is visible.
+- The `<nav>` dropdown panel carries an `id` referenced by the button's `aria-controls`.
+- Keyboard operability: The hamburger is a native `<button>`, so Tab + Enter/Space works natively. Nav links inside the panel are `<a>` elements that also receive keyboard focus, allowing users to navigate through them without a mouse.
+
+**Dark-mode toggle:**
+- The toggle button carries `aria-label="Toggle dark mode"` and `aria-pressed="true"/"false"` reflecting its current state.
+- It is a native `<button>`, fully keyboard-operable via Tab + Enter/Space.
+
+**CTA buttons (hero, pricing):**
+- Each CTA is a native `<button>` or `<a>` styled as a button, inherently keyboard-focusable and operable.
+- The hero CTA carries `aria-label="Download Driftnote"` to give context beyond the visible label text.
+
+**General semantic structure:**
+- `<header>`, `<main>`, `<section>` (for each content block with an `aria-label` identifying its purpose, e.g., "Features", "Pricing", "Frequently Asked Questions"), and `<footer>` provide landmark roles for screen-reader navigation.
+- All headings (`<h1>`, `<h2>`, `<h3>`) form a proper hierarchy matching the type scale above.

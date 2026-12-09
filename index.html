@@ -937,6 +937,30 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">23/23</td><td class="num">2m 8s</td><td class="num">6,304</td><td class="num">3</td>
             <td><a class="row-link" href="planning-experiment/gemma4-12b.condC.html">View ↗</a></td>
           </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen4-35b-a3b</span></td>
+            <td><span class="cond-badge" data-cond="A">A</span></td>
+            <td class="num">22/23</td><td class="num">36.1s</td><td class="num">4,853</td><td class="num">4</td>
+            <td><a class="row-link" href="qwen4-35b-a3b-strata.html">View ↗</a></td>
+          </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen4-35b-a3b</span></td>
+            <td><span class="cond-badge" data-cond="B">B</span> <span style="color:var(--ink-faint);font-size:.8em">high</span></td>
+            <td class="num">22/23</td><td class="num">38.5s</td><td class="num">5,088</td><td class="num">5</td>
+            <td><a class="row-link" href="planning-experiment/qwen4-35b-a3b-strata.condB.html">View ↗</a></td>
+          </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen4-35b-a3b</span></td>
+            <td><span class="cond-badge" data-cond="B">B</span> <span style="color:var(--ink-faint);font-size:.8em">xhigh</span></td>
+            <td class="num">22/23</td><td class="num">6m 42s</td><td class="num">50,478</td><td class="num">4</td>
+            <td><a class="row-link" href="planning-experiment/qwen4-35b-a3b-strata.condB-xhigh.html">View ↗</a></td>
+          </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-5)"></span>qwen4-35b-a3b</span></td>
+            <td><span class="cond-badge" data-cond="C">C</span></td>
+            <td class="num">22/23</td><td class="num">1m 2s</td><td class="num">8,143</td><td class="num">20*</td>
+            <td><a class="row-link" href="planning-experiment/qwen4-35b-a3b-strata.condC.html">View ↗</a></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -951,6 +975,17 @@ tr.hl td{background:var(--surface-2)}
     "planning helped" result — and for gpt-oss, the cheap kind of planning
     (writing it down) worked exactly as well as the expensive kind (thinking
     harder).</p>
+
+    <p class="planning__note"><strong>Qwen4-35B-A3B (Strata) is the exception that
+    planning can't move.</strong> It scores 22/23 in every condition, always missing
+    the same item &mdash; a theme remembered across reloads, which the brief never
+    asks for. At <code>high</code> it chose to think for only 556 tokens; forced to
+    <code>xhigh</code>, it thought for 45,017 and still built the same small, generic
+    page. Plan-then-build scored 21/23 raw, but the missing &ldquo;theme
+    toggle&rdquo; is a rubric false negative (it is named <code>dark-toggle</code>),
+    and its 20* <code>@media</code> rules are just two breakpoints repeated. Side by
+    side, qwen3.8-27b-q3 adds editorial design on its own and Qwen4 does not: for an
+    open-ended design brief the gap is taste, not planning.</p>
 
     <p class="planning__note">This checklist went through four rounds of
     fixes after manual verification caught real false negatives in the

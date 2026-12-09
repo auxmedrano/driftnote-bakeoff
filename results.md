@@ -302,6 +302,9 @@ no-thinking baseline. The prompt tokenized to 270 tokens.
 - **Planning checklist (`planning-experiment/score.py`): 22/23**, tied with
   `gemma4:latest`. The one miss is `theme_persisted_localstorage`: the manual theme
   toggle works but is not remembered across reloads. No `prefers-reduced-motion`.
+- **Thinking and planning did not help:** with thinking on (`high`, `xhigh`) and with
+  plan-then-build it still lands at 22/23 with a small, generic page — see
+  [the planning follow-up](planning-experiment/results.md#qwen4-35b-a3b-on-strata-planning-changes-nothing-added-2026-12-08).
 - Output: [`qwen4-35b-a3b-strata.html`](qwen4-35b-a3b-strata.html), raw response in
   `qwen4-35b-a3b-strata.raw.txt`. Single run, no retries.
 

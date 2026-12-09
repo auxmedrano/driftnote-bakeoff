@@ -60,6 +60,10 @@ scores below as a reasonably solid signal, not a certified grader.
 | `gemma4:12b` | A — baseline | 23/23 | 1m 27s | 4,270 | 3 |
 | `gemma4:12b` | B — internal reasoning | 23/23 | 2m 5s | 6,268 | 2 |
 | `gemma4:12b` | C — explicit plan | 23/23 | 2m 8s (1,239 + 5,065) | 3 |
+| `qwen4-35b-a3b` (Strata) | A — baseline | 22/23 | 36.1s | 4,853 | 4 |
+| `qwen4-35b-a3b` (Strata) | B — internal reasoning (`high`) | 22/23 | 38.5s | 5,088 (556 thinking) | 5 |
+| `qwen4-35b-a3b` (Strata) | B — internal reasoning (`xhigh`) | 22/23 | 6m 42s | 50,478 (45,017 thinking) | 4 |
+| `qwen4-35b-a3b` (Strata) | C — explicit plan | 22/23 (21/23 raw) | 1m 2s (2,419 + 5,724) | 20 |
 
 ## Findings
 
@@ -204,6 +208,30 @@ on both time and (if anything) breakpoint depth. The earlier finding that
 "explicit planning is a cheap win for gpt-oss:20b" only holds when
 gpt-oss:20b is also the one doing the (cheap, fast) planning.
 
+## Qwen4-35B-A3B on Strata: planning changes nothing (added 2026-12-08)
+
+`qwen4-35b-a3b` (see the main results for how it runs) went through the same three
+conditions, served by Strata instead of Ollama. Strata's Qwen4 effort levels are
+`off`, `low`, `high` and `xhigh`; Condition B was run at both `high` and `xhigh`
+because at `high` the model chose to think for only 556 tokens.
+
+- **Every condition lands at 22/23**, and it is the same miss each time:
+  `theme_persisted_localstorage`. `prompt.txt` never asks for the theme to be
+  remembered, and Qwen4 never adds it; the other models add it unprompted.
+- Condition C scored 21/23 raw. The extra miss, `manual_theme_toggle_present`, is a
+  rubric false negative of the same kind documented above: the page has a working
+  toggle, named `dark-toggle` / `darkToggle` rather than anything containing
+  "theme-toggle". True score 22/23.
+- Its 20 `@media` rules are not 20 breakpoints: they are 11 blocks at
+  `max-width: 375px`, 8 at `max-width: 768px` and one for `prefers-color-scheme`.
+- **45,017 tokens of thinking (`xhigh`) did not change the page.** It stayed small
+  (15.9 KB vs. 14.1 KB) and generic. A human look at all four outputs agrees with the
+  checklist: Qwen4 builds a correct, template-like page (system fonts, stock purple
+  accent, plain cards) in every condition, while `qwen3.8-27b-q3` adds editorial
+  design on its own (serif display type, a mock app window in the hero, a trust bar,
+  scroll reveals). For this kind of open-ended design brief the gap is the model's
+  taste, not how much it plans.
+
 ## Files
 
 - `plan-prompt.txt` — the planning-step prompt (Condition C, step 1)
@@ -216,6 +244,9 @@ gpt-oss:20b is also the one doing the (cheap, fast) planning.
   planning follow-up's plan step, see above
 - `gpt-oss-20b.condD-gsqrco-plan.html` / `.raw.txt` — the cross-model
   planning follow-up's build step, see above
+- `qwen4-35b-a3b-strata.*` — the Qwen4-on-Strata runs: `condB` (`high`),
+  `condB-xhigh`, `plan.txt` + `build-prompt.txt` + `condC`. Its `.raw.txt` files are
+  the model's text responses from Strata's API, not CLI transcripts
 - `score.py` — the scoring rubric (see caveat above)
 - `extract.py` — shared code-block extractor, handles both `<think>` and
   the CLI's `Thinking…done thinking` marker formats
