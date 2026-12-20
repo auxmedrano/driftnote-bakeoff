@@ -64,6 +64,9 @@ scores below as a reasonably solid signal, not a certified grader.
 | `qwen4-35b-a3b` (Strata) | B — internal reasoning (`high`) | 22/23 | 38.5s | 5,088 (556 thinking) | 5 |
 | `qwen4-35b-a3b` (Strata) | B — internal reasoning (`xhigh`) | 22/23 | 6m 42s | 50,478 (45,017 thinking) | 4 |
 | `qwen4-35b-a3b` (Strata) | C — explicit plan | 22/23 (21/23 raw) | 1m 2s (2,419 + 5,724) | 20 |
+| `muse-glimmer-1.5` | A — baseline (`low`) | 23/23 | 4m 29s | 11,044 | 6 |
+| `muse-glimmer-1.5` | B — internal reasoning (`high`) | 23/23 | 8m 30s | 20,823 | 9 |
+| `muse-glimmer-1.5` | C — explicit plan (`low`) | 22/23 | 4m 8s | 2,376 + 7,681 | 4 |
 
 ## Findings
 
@@ -232,6 +235,25 @@ because at `high` the model chose to think for only 556 tokens.
   scroll reveals). For this kind of open-ended design brief the gap is the model's
   taste, not how much it plans.
 
+## Muse Glimmer 1.5: full marks without planning (added 2026-12-20)
+
+`muse-glimmer-1.5` (see the main results for how it runs) went through the same three conditions. It has no thinking "off",
+so Conditions A and C use `low`, like `gpt-oss:20b`. Condition B uses `high`, with this server's limit of 8,000
+thinking tokens each time.
+
+- **There was no gap to close.** It scored 23/23 at baseline. `high` took almost twice as long for the same score, with more
+  breakpoints (9 against 6).
+- **The written plan cost a point, and the miss is real.** The page from the plan switches to the hamburger menu at 900px, but the brief says
+  below 768px. In a browser, the normal links are still hidden at 768 and 800px. The plan itself had it right: it
+  kept the links visible at 768px. The build didn't follow it.
+- **All three pages work in a real browser:** menu, FAQ, theme button, saved theme and no sideways scrolling.
+- **Each page has a visible flaw that the checklist can't see:**
+  - A: an almost unreadable label in dark mode.
+  - B: the phone menu icon shows as a single line instead of three.
+  - C: a gap in the middle of the name ("Drift note"), and phone header buttons that aren't aligned to the right.
+
+Claude looked at these pages, not a person, so there is no human ranking of them yet.
+
 ## Files
 
 - `plan-prompt.txt` — the planning-step prompt (Condition C, step 1)
@@ -247,6 +269,8 @@ because at `high` the model chose to think for only 556 tokens.
 - `qwen4-35b-a3b-strata.*` — the Qwen4-on-Strata runs: `condB` (`high`),
   `condB-xhigh`, `plan.txt` + `build-prompt.txt` + `condC`. Its `.raw.txt` files are
   the model's text responses from Strata's API, not CLI transcripts
+- `muse-glimmer-1.5.*` — the Muse Glimmer runs: `condB` (`high`), `plan.txt` + `build-prompt.txt` + `condC`
+  (`low`). The `.raw.txt` files are the model's text responses, without its thinking
 - `score.py` — the scoring rubric (see caveat above)
 - `extract.py` — shared code-block extractor, handles both `<think>` and
   the CLI's `Thinking…done thinking` marker formats

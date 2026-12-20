@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Driftnote — Local-First Notes That Drift With You</title>
+<meta name="description" content="Driftnote is a fast, private, local-first note-taking app. Your notes live on your device, sync when you want, and never phone home.">
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    --brand-600:#6d28d9; --brand-500:#7c3aed; --brand-400:#8b5cf6; --brand-300:#a78bfa;
+    --accent:#f59e0b; --accent-ink:#92400e;
+
+    --bg:#f7f5f2; --bg-elevated:#ffffff; --bg-subtle:#efece8;
+    --text:#1c1917; --text-muted:#57534e; --text-faint:#78716c;
+    --border:#e7e2dc; --border-strong:#d6d0c8;
+    --brand-soft:#ede9fe; --brand-ink:#5b21b6;
+    --success:#15803d; --shadow:0 10px 30px rgba(28,25,23,.08), 0 2px 8px rgba(28,25,23,.06);
+    --shadow-lg:0 24px 60px rgba(28,25,23,.12), 0 4px 14px rgba(28,25,23,.08);
+    --radius:16px; --radius-sm:10px;
+    --header-h:68px;
+    --container:1120px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root[data-theme="auto"]{
+      --bg:#0c0a09; --bg-elevated:#1c1917; --bg-subtle:#292524;
+      --text:#fafaf9; --text-muted:#d6d3d1; --text-faint:#a8a29e;
+      --border:#292524; --border-strong:#44403c;
+      --brand-soft:#2e1065; --brand-ink:#c4b5fd;
+      --success:#4ade80;
+      --shadow:0 10px 30px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.4);
+      --shadow-lg:0 24px 60px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0c0a09; --bg-elevated:#1c1917; --bg-subtle:#292524;
+    --text:#fafaf9; --text-muted:#d6d3d1; --text-faint:#a8a29e;
+    --border:#292524; --border-strong:#44403c;
+    --brand-soft:#2e1065; --brand-ink:#c4b5fd;
+    --success:#4ade80;
+    --shadow:0 10px 30px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.4);
+    --shadow-lg:0 24px 60px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.45);
+  }
+  :root[data-theme="light"]{
+    --bg:#f7f5f2; --bg-elevated:#ffffff; --bg-subtle:#efece8;
+    --text:#1c1917; --text-muted:#57534e; --text-faint:#78716c;
+    --border:#e7e2dc; --border-strong:#d6d0c8;
+    --brand-soft:#ede9fe; --brand-ink:#5b21b6;
+    --success:#15803d;
+    --shadow:0 10px 30px rgba(28,25,23,.08), 0 2px 8px rgba(28,25,23,.06);
+    --shadow-lg:0 24px 60px rgba(28,25,23,.12), 0 4px 14px rgba(28,25,23,.08);
+  }
+
+  /* ============ BASE ============ */
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+  body{
+    margin:0; font-family:var(--font-sans); background:var(--bg); color:var(--text);
+    line-height:1.6; font-size:16px; letter-spacing:-.01em;
+    transition:background-color .25s ease, color .25s ease;
+  }
+  h1,h2,h3{line-height:1.15; letter-spacing:-.03em; margin:0; font-weight:800}
+  h1{font-size:clamp(2.35rem,6vw,4rem)}
+  h2{font-size:clamp(1.7rem,3.5vw,2.35rem)}
+  h3{font-size:1.1rem; letter-spacing:-.02em}
+  p{margin:0}
+  a{color:var(--brand-ink); text-decoration:none}
+  a:hover{text-decoration:underline}
+  img,svg{display:block}
+  button{font:inherit; cursor:pointer}
+  :focus-visible{outline:3px solid var(--brand-400); outline-offset:3px; border-radius:6px}
+  ::selection{background:var(--brand-400); color:#fff}
+  .container{width:100%; max-width:var(--container); margin-inline:auto; padding-inline:20px}
+  .eyebrow{
+    font-family:var(--font-mono); font-size:.78rem; font-weight:700; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--brand-ink); margin-bottom:12px;
+  }
+  .section{padding:88px 0}
+  .section-head{max-width:640px; margin:0 auto 48px; text-align:center}
+  .section-head p{color:var(--text-muted); font-size:1.075rem; margin-top:12px}
+  .skip-link{
+    position:absolute; left:16px; top:-60px; z-index:200; background:var(--brand-600);
+    color:#fff; padding:10px 16px; border-radius:8px; font-weight:700;
+  }
+  .skip-link:focus{top:12px}
+
+  /* ============ HEADER ============ */
+  header{
+    position:sticky; top:0; z-index:100; height:var(--header-h);
+    background:color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);
+  }
+  .header-inner{height:var(--header-h); display:flex; align-items:center; gap:24px}
+  .logo{display:flex; align-items:center; gap:10px; color:var(--text); font-weight:800; font-size:1.25rem; letter-spacing:-.03em; flex-shrink:0}
+  .logo:hover{text-decoration:none}
+  .logo-mark{
+    width:34px; height:34px; border-radius:10px; display:grid; place-items:center;
+    background:linear-gradient(135deg, var(--brand-600), var(--brand-400)); color:#fff;
+    box-shadow:0 6px 16px rgba(124,58,237,.35);
+  }
+  .logo-mark svg{width:20px; height:20px}
+  .logo span em{font-style:normal; color:var(--brand-ink)}
+  nav.primary{margin-left:auto}
+  .nav-list{display:flex; align-items:center; gap:6px; list-style:none; margin:0; padding:0}
+  .nav-list a{
+    display:block; padding:9px 13px; border-radius:9px; color:var(--text-muted); font-weight:600; font-size:.95rem;
+  }
+  .nav-list a:hover{background:var(--bg-subtle); color:var(--text); text-decoration:none}
+  .header-actions{display:flex; align-items:center; gap:10px; margin-left:4px}
+  .theme-toggle{
+    width:40px; height:40px; border-radius:50%; border:1px solid var(--border);
+    background:var(--bg-elevated); color:var(--text); display:grid; place-items:center;
+  }
+  .theme-toggle:hover{border-color:var(--border-strong); background:var(--bg-subtle)}
+  .theme-toggle svg{width:20px; height:20px}
+  .icon-moon{display:none}
+  :root[data-theme="dark"] .icon-moon{display:block}
+  :root[data-theme="dark"] .icon-sun{display:none}
+  @media (prefers-color-scheme: dark){
+    :root[data-theme="auto"] .icon-moon{display:block}
+    :root[data-theme="auto"] .icon-sun{display:none}
+  }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:12px 20px; border-radius:999px; font-weight:700; font-size:.95rem;
+    border:1px solid transparent; transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn:hover{text-decoration:none; transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn-primary{background:var(--brand-600); color:#fff; box-shadow:0 8px 20px rgba(109,40,217,.28)}
+  .btn-primary:hover{background:var(--brand-500)}
+  .btn-ghost{background:var(--bg-elevated); color:var(--text); border-color:var(--border)}
+  .btn-ghost:hover{background:var(--bg-subtle)}
+  .btn-sm{padding:9px 16px; font-size:.9rem}
+  .hamburger{
+    display:none; width:42px; height:42px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg-elevated); color:var(--text); align-items:center; justify-content:center; margin-left:auto;
+  }
+  .hamburger svg{width:22px; height:22px}
+  .icon-close{display:none}
+  .hamburger[aria-expanded="true"] .icon-menu{display:none}
+  .hamburger[aria-expanded="true"] .icon-close{display:block}
+
+  /* ============ HERO ============ */
+  .hero{padding:72px 0 88px; position:relative; overflow:hidden}
+  .hero::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(720px 360px at 18% 0%, var(--brand-soft), transparent 65%),
+               radial-gradient(620px 320px at 88% 18%, rgba(245,158,11,.14), transparent 65%);
+  }
+  .hero-grid{position:relative; display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center}
+  .hero p.lead{font-size:1.2rem; color:var(--text-muted); margin:20px 0 30px; max-width:540px}
+  .hero-cta{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+  .hero-cta .btn{padding:14px 26px; font-size:1rem}
+  .hero-note{font-size:.9rem; color:var(--text-faint); margin-top:16px; display:flex; align-items:center; gap:7px}
+  .hero-note svg{width:16px; height:16px; color:var(--success); flex-shrink:0}
+  .hero-visual{position:relative}
+  .mockup{
+    background:var(--bg-elevated); border:1px solid var(--border); border-radius:20px;
+    box-shadow:var(--shadow-lg); overflow:hidden;
+  }
+  .mockup-bar{display:flex; align-items:center; gap:7px; padding:13px 16px; border-bottom:1px solid var(--border); background:var(--bg-subtle)}
+  .dot{width:11px; height:11px; border-radius:50%}
+  .mockup-title{margin-left:8px; font-family:var(--font-mono); font-size:.8rem; color:var(--text-faint)}
+  .mockup-body{padding:22px}
+  .mock-note{padding:14px 16px; border-radius:12px; border:1px solid var(--border); margin-bottom:12px; background:var(--bg)}
+  .mock-note.active{border-color:var(--brand-400); background:var(--brand-soft)}
+  .mock-note strong{display:block; font-size:.95rem}
+  .mock-note span{font-size:.85rem; color:var(--text-muted)}
+  .mock-tag{display:inline-block; margin-top:8px; font-family:var(--font-mono); font-size:.68rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 8px; border-radius:999px; background:var(--bg-subtle); color:var(--text-muted)}
+  .mock-note.active .mock-tag{background:#fff; color:var(--brand-ink)}
+  .float-badge{
+    position:absolute; display:flex; align-items:center; gap:9px; background:var(--bg-elevated);
+    border:1px solid var(--border); border-radius:12px; padding:10px 14px; box-shadow:var(--shadow); font-size:.85rem; font-weight:700;
+  }
+  .float-badge small{display:block; font-weight:500; color:var(--text-faint); font-size:.75rem}
+  .badge-a{top:22px; right:-14px}
+  .badge-b{bottom:26px; left:-14px}
+  .badge-dot{width:9px; height:9px; border-radius:50%; background:var(--success); flex-shrink:0}
+
+  /* ============ FEATURES ============ */
+  .features-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:22px}
+  .feature-card{
+    background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius);
+    padding:28px 26px; transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .feature-card:hover{transform:translateY(-4px); box-shadow:var(--shadow); border-color:var(--border-strong)}
+  .feature-icon{
+    width:48px; height:48px; border-radius:13px; display:grid; place-items:center;
+    background:var(--brand-soft); color:var(--brand-ink); margin-bottom:18px;
+  }
+  .feature-icon svg{width:24px; height:24px}
+  .feature-card p{color:var(--text-muted); margin-top:10px; font-size:.97rem}
+  .feature-card ul{list-style:none; margin:16px 0 0; padding:14px 0 0; border-top:1px dashed var(--border); display:grid; gap:7px}
+  .feature-card li{font-size:.9rem; color:var(--text-muted); display:flex; gap:8px; align-items:flex-start}
+  .feature-card li::before{content:"✓"; font-weight:800; color:var(--brand-ink)}
+
+  /* ============ PRICING ============ */
+  .pricing{background:var(--bg-subtle); border-block:1px solid var(--border)}
+  .pricing-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:860px; margin:0 auto; align-items:stretch}
+  .plan{
+    position:relative; background:var(--bg-elevated); border:1px solid var(--border);
+    border-radius:20px; padding:34px 30px; display:flex; flex-direction:column;
+  }
+  .plan.recommended{border:2px solid var(--brand-500); box-shadow:var(--shadow-lg)}
+  .plan-badge{
+    position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+    background:linear-gradient(90deg, var(--brand-600), var(--brand-400)); color:#fff;
+    font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    padding:7px 16px; border-radius:999px; white-space:nowrap; box-shadow:0 8px 18px rgba(109,40,217,.35);
+  }
+  .plan h3{font-size:1.25rem}
+  .plan-desc{color:var(--text-muted); font-size:.95rem; margin:6px 0 24px}
+  .price{font-size:3rem; line-height:1; letter-spacing:-.04em; font-weight:800}
+  .price small{font-size:1rem; font-weight:600; color:var(--text-muted); letter-spacing:0}
+  .plan ul{list-style:none; margin:26px 0 30px; padding:0; display:grid; gap:12px; flex:1}
+  .plan li{display:flex; gap:10px; align-items:flex-start; color:var(--text-muted); font-size:.97rem}
+  .plan li svg{width:18px; height:18px; color:var(--success); flex-shrink:0; margin-top:3px}
+  .plan li.no{opacity:.55}
+  .plan li.no svg{color:var(--text-faint)}
+  .plan .btn{width:100%}
+  .pricing-note{text-align:center; margin-top:28px; color:var(--text-faint); font-size:.9rem}
+
+  /* ============ FAQ ============ */
+  .faq-list{max-width:760px; margin:0 auto; display:grid; gap:12px}
+  .faq-item{background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden}
+  .faq-item.open{border-color:var(--brand-400)}
+  .faq-question{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:16px;
+    background:none; border:0; padding:20px 22px; text-align:left; color:var(--text);
+    font-weight:700; font-size:1.02rem;
+  }
+  .faq-question:hover{background:var(--bg-subtle)}
+  .faq-chevron{width:20px; height:20px; flex-shrink:0; color:var(--brand-ink); transition:transform .25s ease}
+  .faq-item.open .faq-chevron{transform:rotate(180deg)}
+  .faq-panel{padding:0 22px}
+  .faq-panel-inner{padding:0 0 22px; color:var(--text-muted)}
+  .faq-panel-inner p + p{margin-top:10px}
+  .faq-panel[hidden]{display:none}
+
+  /* ============ CTA + FOOTER ============ */
+  .cta-band{
+    background:linear-gradient(135deg, var(--brand-600), var(--brand-500) 55%, var(--brand-400));
+    border-radius:24px; padding:56px 32px; text-align:center; color:#fff; box-shadow:var(--shadow-lg);
+  }
+  .cta-band h2{color:#fff; margin-bottom:12px}
+  .cta-band p{opacity:.92; max-width:520px; margin:0 auto 28px}
+  .cta-band .btn{background:#fff; color:var(--brand-600); box-shadow:0 10px 24px rgba(0,0,0,.18)}
+  .cta-band .btn:hover{background:#f5f3ff}
+  footer{border-top:1px solid var(--border); padding:44px 0 36px}
+  .footer-inner{display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; justify-content:space-between}
+  .footer-inner p{color:var(--text-faint); font-size:.9rem; margin-top:10px; max-width:320px}
+  .footer-links{display:flex; gap:22px; list-style:none; margin:0; padding:0; flex-wrap:wrap}
+  .footer-links a{color:var(--text-muted); font-size:.95rem; font-weight:600}
+  .copyright{color:var(--text-faint); font-size:.85rem; margin-top:30px; padding-top:22px; border-top:1px solid var(--border)}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px){
+    .hero-grid{grid-template-columns:1fr; gap:48px}
+    .hero{padding-top:56px}
+    .hero-visual{max-width:520px; margin:0 auto; width:100%}
+    .badge-a{right:0}
+    .badge-b{left:0}
+  }
+  @media (max-width: 767px){
+    .section{padding:64px 0}
+    .hamburger{display:flex}
+    nav.primary{
+      position:absolute; top:var(--header-h); left:0; right:0; margin-left:0;
+      background:var(--bg-elevated); border-bottom:1px solid var(--border);
+      padding:12px 16px 18px; box-shadow:var(--shadow-lg);
+    }
+    nav.primary[hidden]{display:none}
+    .nav-list{flex-direction:column; align-items:stretch; gap:4px}
+    .nav-list a{padding:13px 14px; font-size:1rem}
+    .header-actions .btn{display:none}
+    .features-grid{grid-template-columns:1fr}
+    .pricing-grid{grid-template-columns:1fr}
+    .plan.recommended{order:-1}
+    .float-badge{display:none}
+    .hero-cta .btn{width:100%}
+    .cta-band{padding:44px 22px}
+  }
+  @media (min-width: 768px) and (max-width: 1023px){
+    .features-grid{grid-template-columns:repeat(2,1fr)}
+    .feature-card:last-child{grid-column:1 / -1}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header>
+  <div class="container header-inner">
+    <a class="logo" href="#" aria-label="Driftnote home">
+      <span class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c-4-2.5-7-5.5-7-9.5C5 7 7.5 4.5 10 4.5c1.5 0 2.5 1 3 2 .5-1 1.5-2 3-2 2.5 0 5 2.5 5 6 0 4-3 7-9 9.5Z"/><path d="M9.5 12.5c.8 1.2 2.2 2 3.5 2"/></svg>
+      </span>
+      <span>Drift<em>note</em></span>
+    </a>
+
+    <button class="hamburger" id="menuBtn" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation menu">
+      <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <nav class="primary" id="primaryNav" aria-label="Primary">
+      <ul class="nav-list">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+      <a class="btn btn-primary btn-sm" href="#pricing">Get started free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Local-first · Private by design</p>
+        <h1 id="hero-heading">Your notes, on your device. No account required.</h1>
+        <p class="lead">Driftnote is a fast, offline-first notebook that stores everything locally, syncs only when you ask, and keeps working even when the internet doesn&rsquo;t.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#pricing">Start writing free</a>
+          <a class="btn btn-ghost" href="#features">Explore features</a>
+        </div>
+        <p class="hero-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Free forever plan &middot; No sign-up &middot; Works offline
+        </p>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="mockup">
+          <div class="mockup-bar">
+            <span class="dot" style="background:#f87171"></span>
+            <span class="dot" style="background:#fbbf24"></span>
+            <span class="dot" style="background:#34d399"></span>
+            <span class="mockup-title">driftnote — Today</span>
+          </div>
+          <div class="mockup-body">
+            <div class="mock-note active">
+              <strong>Morning pages &mdash; Apr 12</strong>
+              <span>Ideas for the garden redesign, and that recipe I promised Mum.</span>
+              <span class="mock-tag">Personal</span>
+            </div>
+            <div class="mock-note">
+              <strong>Trip to Lisbon</strong>
+              <span>Train times, a list of bookshops, and the tr&atilde;molho place near Pr&iacute;cipe Real.</span>
+              <span class="mock-tag">Travel</span>
+            </div>
+            <div class="mock-note">
+              <strong>Meeting notes — Product sync</strong>
+              <span>Decided: ship the offline mode first. Everything else can wait.</span>
+              <span class="mock-tag">Work</span>
+            </div>
+          </div>
+        </div>
+        <div class="float-badge badge-a"><span class="badge-dot"></span><span>Saved locally<small>0.4s ago &middot; No cloud needed</small></span></div>
+        <div class="float-badge badge-b"><span>🔒</span><span>End-to-end encrypted<small>Your key, your notes</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features" aria-labelledby="features-heading">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Why Driftnote</p>
+        <h2 id="features-heading">Built for thinking, not for tracking you</h2>
+        <p>Three principles guide every decision we make — speed, privacy, and staying out of your way.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>Private by default</h3>
+          <p>Notes are encrypted on your device before they ever leave it. We can&rsquo;t read them — and we don&rsquo;t collect analytics, trackers, or ads.</p>
+          <ul><li>End-to-end encryption</li><li>Zero tracking pixels</li><li>Export anytime, in plain formats</li></ul>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10.5h-6.5L13 2Z"/></svg></div>
+          <h3>Instant &amp; offline</h3>
+          <p>Driftnote opens in under a second and works on a plane, in a tunnel, or with Wi-Fi completely off. Your data is always there when you are.</p>
+          <ul><li>Sub-second startup</li><li>Full offline editing</li><li>Local-first storage</li></ul>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/><path d="M12 8v4l2.5 2.5"/></svg></div>
+          <h3>Syncs when you choose</h3>
+          <p>Connect your own storage — Dropbox, S3, or a local folder — and sync only the notebooks you pick. No lock-in, no forced cloud account.</p>
+          <ul><li>Bring your own storage</li><li>Selective notebook sync</li><li>Version history included</li></ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section class="section pricing" id="pricing" aria-labelledby="pricing-heading">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Pricing</p>
+        <h2 id="pricing-heading">Simple, honest pricing</h2>
+        <p>Start free and stay free. Upgrade only if you want more room to roam.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="plan" aria-labelledby="plan-free">
+          <h3 id="plan-free">Free</h3>
+          <p class="plan-desc">Everything you need to get started, forever.</p>
+          <p class="price">$0 <small>/ forever</small></p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Unlimited local notes</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Up to 3 notebooks</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Full offline access</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Markdown export</li>
+            <li class="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Cloud sync &amp; version history</li>
+          </ul>
+          <a class="btn btn-ghost" href="#">Choose Free</a>
+        </article>
+
+        <article class="plan recommended" aria-labelledby="plan-pro">
+          <span class="plan-badge">★ Recommended</span>
+          <h3 id="plan-pro">Pro</h3>
+          <p class="plan-desc">For power users who live in their notes.</p>
+          <p class="price">$4 <small>/ month, billed yearly</small></p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Everything in Free</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Unlimited notebooks &amp; devices</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Encrypted cloud sync</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>30-day version history</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Priority support</li>
+          </ul>
+          <a class="btn btn-primary" href="#">Choose Pro</a>
+        </article>
+      </div>
+      <p class="pricing-note">Prices in USD. Cancel anytime — your local notes stay yours.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq" aria-labelledby="faq-heading">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-heading">Frequently asked questions</h2>
+        <p>Can&rsquo;t find what you&rsquo;re looking for? Email us at <a href="mailto:hello@driftnote.example">hello@driftnote.example</a>.</p>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-panel-1" id="faq-btn-1">
+              Is Driftnote really local-first?
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </h3>
+          <div class="faq-panel" id="faq-panel-1" role="region" aria-labelledby="faq-btn-1" hidden>
+            <div class="faq-panel-inner"><p>Yes. Every note is stored in a plain database on your device first, and the app works fully offline. Sync is an optional, opt-in layer on top — never a requirement to open or edit your notes.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <h3>
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-panel-2" id="faq-btn-2">
+              Do I need an account to use the Free plan?
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </h3>
+          <div class="faq-panel" id="faq-panel-2" role="region" aria-labelledby="faq-btn-2" hidden>
+            <div class="faq-panel-inner"><p>No. The Free plan needs no email, no password, and no sign-up at all. You only create an account if you decide to enable Pro sync across devices.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <h3>
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-panel-3" id="faq-btn-3">
+              What platforms does Driftnote support?
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </h3>
+          <div class="faq-panel" id="faq-panel-3" role="region" aria-labelledby="faq-btn-3" hidden>
+            <div class="faq-panel-inner"><p>macOS, Windows, Linux, iOS, and Android — plus a lightweight web app for quick access. All versions share the same local-first format, so notes move between devices without conversion.</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <h3>
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-panel-4" id="faq-btn-4">
+              Can I export my notes if I leave?
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </h3>
+          <div class="faq-panel" id="faq-panel-4" role="region" aria-labelledby="faq-btn-4" hidden>
+            <div class="faq-panel-inner"><p>Absolutely. Export any notebook as Markdown, plain text, or HTML at any time — free or Pro. Your notes were never locked in, and they never will be.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section" style="padding-top:0" aria-labelledby="cta-heading">
+    <div class="container">
+      <div class="cta-band">
+        <h2 id="cta-heading">Start drifting through your ideas.</h2>
+        <p>Download Driftnote and write your first note in under a minute — no account, no setup, no noise.</p>
+        <a class="btn" href="#pricing">Download free</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <a class="logo" href="#" aria-label="Driftnote home">
+          <span class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c-4-2.5-7-5.5-7-9.5C5 7 7.5 4.5 10 4.5c1.5 0 2.5 1 3 2 .5-1 1.5-2 3-2 2.5 0 5 2.5 5 6 0 4-3 7-9 9.5Z"/><path d="M9.5 12.5c.8 1.2 2.2 2 3.5 2"/></svg>
+          </span>
+          <span>Drift<em>note</em></span>
+        </a>
+        <p>A local-first notebook for people who&rsquo;d rather own their words than rent them.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="mailto:hello@driftnote.example">Contact</a></li>
+        <li><a href="#">Privacy</a></li>
+      </ul>
+    </div>
+    <p class="copyright">© 2025 Driftnote. A fictional product demo. Made with care, stored locally.</p>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+
+    /* ---- Theme toggle (manual override beats prefers-color-scheme) ---- */
+    var toggle = document.getElementById('themeToggle');
+    var saved = null;
+    try { saved = localStorage.getItem('driftnote-theme'); } catch (e) {}
+
+    function systemDark() {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    function applyTheme(theme, persist) {
+      root.dataset.theme = theme; // 'light' | 'dark' | 'auto'
+      var isDark = theme === 'dark' || (theme === 'auto' && systemDark());
+      toggle.setAttribute('aria-pressed', String(isDark));
+      toggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      if (persist) { try { localStorage.setItem('driftnote-theme', theme); } catch (e) {} }
+    }
+    applyTheme(saved === 'light' || saved === 'dark' ? saved : 'auto', false);
+
+    toggle.addEventListener('click', function () {
+      // Flip relative to what's currently displayed
+      var currentlyDark = root.dataset.theme === 'dark' || (root.dataset.theme === 'auto' && systemDark());
+      applyTheme(currentlyDark ? 'light' : 'dark', true);
+    });
+
+    // Keep "auto" in sync when the OS preference changes
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (root.dataset.theme === 'auto') applyTheme('auto', false);
+    });
+
+    /* ---- Mobile navigation ---- */
+    var menuBtn = document.getElementById('menuBtn');
+    var nav = document.getElementById('primaryNav');
+    var mqMobile = window.matchMedia('(max-width: 767px)');
+
+    function setNav(open) {
+      nav.hidden = !open;
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    }
+    // Desktop: always visible. Mobile: start collapsed.
+    function syncNavForViewport() {
+      if (mqMobile.matches) { setNav(false); } else { nav.hidden = false; menuBtn.setAttribute('aria-expanded', 'false'); }
+    }
+    syncNavForViewport();
+    mqMobile.addEventListener('change', syncNavForViewport);
+
+    menuBtn.addEventListener('click', function () {
+      setNav(menuBtn.getAttribute('aria-expanded') !== 'true');
+    });
+    // Close the mobile menu when a link is chosen or Escape is pressed
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest('a') && mqMobile.matches) setNav(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && mqMobile.matches && menuBtn.getAttribute('aria-expanded') === 'true') {
+        setNav(false); menuBtn.focus();
+      }
+    });
+
+    /* ---- FAQ accordion: only one open at a time ---- */
+    var items = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+    items.forEach(function (item) {
+      var btn = item.querySelector('.faq-question');
+      var panel = item.querySelector('.faq-panel');
+      btn.addEventListener('click', function () {
+        var isOpen = btn.getAttribute('aria-expanded') === 'true';
+        // Close everything
+        items.forEach(function (other) {
+          other.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
+          other.querySelector('.faq-panel').hidden = true;
+          other.classList.remove('open');
+        });
+        // Open this one only if it was closed
+        if (!isOpen) {
+          btn.setAttribute('aria-expanded', 'true');
+          panel.hidden = false;
+          item.classList.add('open');
+        }
+      });
+    });
+  })();
+</script>
+</body>
+</html>

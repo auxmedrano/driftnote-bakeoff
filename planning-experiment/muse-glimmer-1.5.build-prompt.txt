@@ -1,0 +1,130 @@
+Implement the following design plan as a single self-contained HTML file (inline CSS and JS only, no external dependencies, CDNs, or web fonts). Follow the plan's palette, typography, layout, and accessibility decisions exactly.
+
+DESIGN PLAN:
+
+# Driftnote — Design Plan
+
+## 1. COLOR PALETTE
+
+All colors are defined as semantic tokens so the same palette logic can be inverted for dark mode via `prefers-color-scheme` and a manual override.
+
+### Light Mode
+
+- **background** — `#F7F5F0` — A warm, paper-like off-white that reinforces the local-first, notebook / desk metaphor without being stark like pure white.
+- **surface** — `#FFFFFF` — Pure white cards and panels that lift content clearly above the warm background for features, pricing, and FAQ items.
+- **ink / text** — `#1A1F1E` — A very dark green-tinged near-black that is softer and more organic than `#000000`, matching the calm, private feel of a local notes app.
+- **muted text** — `#5A6663` — A desaturated slate-green gray for subheadlines, captions, and secondary copy that remains legible while visually receding.
+- **border** — `#DDD8CE` — A warm light tan-gray divider that echoes paper edges and separates sections without harsh contrast.
+- **accent** — `#1E6B5A` — A deep, trustworthy teal-green that signals privacy, locality, and growth, and stands out as the primary interactive color.
+- **accent-text** — `#FFFFFF` — White text on accent buttons and badges for maximum contrast and clear call-to-action hierarchy.
+
+### Dark Mode
+
+- **background** — `#121614` — A deep, low-saturation green-black that reduces eye strain at night while preserving the brand's green character.
+- **surface** — `#1D2421` — A slightly lifted dark surface so cards remain distinct from the background without glowing.
+- **ink / text** — `#EDEEEA` — A soft warm-white that is easy to read on dark backgrounds without the harshness of pure white.
+- **muted text** — `#9AA8A2` — A muted green-gray that is dimmer than primary text but still passes contrast for secondary information.
+- **border** — `#2E3834` — A dark green-gray line visible enough to structure the layout but subtle enough to stay unobtrusive.
+- **accent** — `#4CC2A5` — A brighter, lighter mint-teal that preserves visibility and contrast against dark surfaces where the light-mode accent would be too dark.
+- **accent-text** — `#0A201A` — Dark text on the bright accent in dark mode, maintaining high contrast and preventing a washed-out button.
+
+## 2. TYPOGRAPHY
+
+No external fonts are used. Only system font stacks are employed to keep the file fully self-contained and fast.
+
+- **Display / Headings Stack:** `ui-serif, Georgia, "Times New Roman", serif` — A serif display face gives the product a distinctive, editorial, paper-and-ink identity that differentiates it from generic sans-serif SaaS landing pages.
+- **Body / UI Stack:** `system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif` — A native system sans ensures instant loading, familiarity, and clean legibility for body copy, navigation, buttons, and pricing details.
+
+### Type Scale
+
+- **H1 / Hero Headline:** 56px at 1440px, 40px at 768px, 32px at 375px — Large enough to dominate the hero on desktop, scaled down proportionally to avoid overflow on mobile.
+- **H2 / Section Headings:** 36px at 1440px, 30px at 768px, 26px at 375px — Clearly subordinate to the H1 while still anchoring each section.
+- **H3 / Card Titles:** 20px at all breakpoints — Consistent for feature and pricing card titles to maintain a stable hierarchy.
+- **Body Text:** 16px at all breakpoints, with a 1.6 line-height — The universally safe base size for accessibility and readability.
+- **Subheadline / Lead Text:** 20px at 1440px, 18px at 768px, 16px at 375px — Larger than body to support the hero headline without competing with it.
+- **Small Text / Captions / Nav:** 14px — Used sparingly for footer text, pricing footnotes, and secondary labels.
+
+## 3. LAYOUT
+
+A centered, max-width content container of 1200px is used at all sizes. Vertical rhythm is generous on desktop and tightens on mobile.
+
+### Header
+
+- **1440px:** Sticky full-width bar. Logo/wordmark on the left, horizontal nav links (Features, Pricing, FAQ) and theme toggle + CTA button on the right, all on one row.
+- **768px:** Sticky bar remains one row, but nav links shrink slightly and spacing tightens; the theme toggle and CTA remain visible beside the logo.
+- **375px:** Sticky bar shows only the logo/wordmark on the left and the hamburger button plus theme toggle on the right. Nav links collapse into a full-width dropdown panel below the header bar that expands downward when toggled.
+
+### Hero
+
+- **1440px:** Centered single-column layout. Headline, subheadline, and primary CTA button stacked vertically in the middle, with generous top and bottom padding.
+- **768px:** Same centered single-column stack, with reduced vertical padding and slightly smaller headline.
+- **375px:** Same centered stack, full-width padding of 20px on the sides. The CTA button stretches to near full-width for easy thumb tapping.
+
+### Features
+
+- **1440px:** Section heading centered above a 3-column grid. Each card has an icon, title, and short description, with equal column widths.
+- **768px:** Heading on top, then a 1-column stacked layout OR a 2-column compromise is avoided for clarity — cards stack vertically in a single column, centered, to keep the section uncluttered on tablet.
+- **375px:** Single-column stack, full-width cards with 20px side padding. Each card is separated by vertical spacing and a border.
+
+### Pricing
+
+- **1440px:** Two pricing cards side-by-side in a 2-column grid, centered. The Pro card is visually elevated with an accent border, a "Recommended" badge, and slightly larger scale.
+- **768px:** Cards stack vertically in a single column, each at a comfortable max-width and centered. The Pro card retains its badge and accent styling.
+- **375px:** Single-column stack, full-width cards with clear separation. The "Recommended" badge remains prominent at the top of the Pro card.
+
+### FAQ
+
+- **1440px:** Centered narrow column (max-width ~800px) with a vertical accordion list. Each item shows a question button on top and answer text below when open.
+- **768px:** Same centered single-column accordion, slightly wider relative to the viewport but still capped for readability.
+- **375px:** Full-width accordion with 20px side padding. Question text wraps to two lines if needed, and the expand/collapse indicator stays pinned to the right edge.
+
+### Footer
+
+- **1440px:** Horizontal layout. Copyright / wordmark on the left, secondary nav links and a short tagline on the right, all in one row.
+- **768px:** Two-row layout: wordmark/tagline on top, nav links in a horizontal row below, centered.
+- **375px:** Single-column, centered stack: wordmark, tagline, nav links stacked vertically, then copyright at the bottom.
+
+## 4. ACCORDION BEHAVIOR
+
+- **Initial State:** All FAQ items start collapsed. Only the answer panel of the first item is visible on page load if a default-open state is chosen; otherwise all are closed. The plan is: all closed by default.
+- **Click on a Closed Question:** The clicked item expands, revealing its answer panel with a smooth height animation. Its button's visual indicator rotates from `+` to `−` (or chevron down to up). Simultaneously, any other currently open item collapses and its indicator resets.
+- **Click on an Open Question:** That item collapses, closing its answer panel. No other item opens in its place, so the FAQ may end with zero items open.
+- **Single-Open Enforcement:** The JavaScript tracks the currently open item. On any click, it first iterates through all FAQ items and closes every item except the one that was just clicked, then toggles the clicked one. This guarantees that at most one panel is ever visible at any time.
+- **State Reflection:** The open/closed state is reflected in the DOM and ARIA attributes at the same time as the visual change, so assistive technology stays in sync with what the user sees.
+
+## 5. ACCESSIBILITY CHECKLIST
+
+### Required ARIA Attributes
+
+- **Menu Toggle (Hamburger):**
+  - `aria-expanded` — set to `true` when the mobile nav panel is open, `false` when closed.
+  - `aria-controls` — references the `id` of the navigation panel it toggles.
+  - `aria-label` — set to "Open menu" / "Close menu" or a static "Toggle navigation menu" to describe its purpose clearly to screen readers.
+- **Theme Toggle:**
+  - `aria-label` — set to "Switch to dark mode" or "Switch to light mode" depending on the current state, so users understand the action.
+- **Each FAQ Question Button:**
+  - `aria-expanded` — set to `true` when its answer is visible, `false` when hidden.
+  - `aria-controls` — references the `id` of the answer panel it controls.
+  - The answer panel itself uses `role="region"` and `aria-labelledby` pointing back to its question button to establish the relationship.
+- **All Interactive Elements:** Real `<button>` elements are used for the menu toggle, theme toggle, and FAQ questions — never clickable `<div>` elements — so they inherit native keyboard and screen reader behavior.
+
+### Keyboard Operability
+
+- **Menu Toggle:** Focusable via Tab, activated with Enter or Space. When opened, focus remains on the toggle and the nav links become reachable via Tab. Pressing Escape closes the menu and returns focus to the toggle.
+- **FAQ Accordion:** Each question is a native button, focusable via Tab in logical top-to-bottom order. Enter or Space activates the same expand/collapse logic as a mouse click, and only one item opens at a time for keyboard users as well.
+- **General:** All interactive elements show a visible focus outline. The layout uses semantic landmarks — `<header>`, `<nav>`, `<main>`, `<section>`, `<footer>` — and a single `<h1>` for the hero headline, followed by `<h2>` section headings.
+
+ORIGINAL SPECIFICATION (for reference):
+
+Build a landing page for a fictional local-first note-taking app called "Driftnote". Requirements:
+
+- Sticky header with a logo/wordmark and nav links that collapses into a hamburger menu below 768px width
+- Hero section: headline, subheadline, call-to-action button
+- A 3-column features section
+- A pricing section with two tiers (Free / Pro), one visually marked as "recommended"
+- An FAQ section using a JS-driven accordion (click to expand/collapse, only one open at a time)
+- Must look correct and uncluttered at 375px, 768px, and 1440px widths
+- Support both light and dark mode via prefers-color-scheme, plus a manual toggle button that overrides it
+- Semantic HTML5 elements, keyboard-operable interactive elements, appropriate aria- attributes
+
+Output only the complete HTML file in a single ```html code block. No explanation before or after.

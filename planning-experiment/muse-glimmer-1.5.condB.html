@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Driftnote is a local-first note-taking app. Fast, private, and fully offline — your notes live on your device.">
+  <title>Driftnote — Local-first notes, right where you left them</title>
+  <script>
+    (function () {
+      try {
+        var stored = null;
+        try { stored = window.localStorage.getItem('driftnote-theme'); } catch (e) {}
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var initial = (stored === 'light' || stored === 'dark') ? stored : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', initial);
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* ---------- Design tokens ---------- */
+    :root {
+      --bg: #f7f6f3;
+      --surface: #ffffff;
+      --surface-2: #eef2f0;
+      --text: #182230;
+      --muted: #5c6b7a;
+      --border: #e1e6e2;
+      --accent: #0e7c6b;
+      --accent-strong: #0a5f52;
+      --accent-soft: #e6f2ef;
+      --accent-text: #ffffff;
+      --header-bg: rgba(247, 246, 243, 0.88);
+      --shadow-sm: 0 2px 10px rgba(24, 35, 48, 0.06);
+      --shadow-md: 0 14px 34px rgba(24, 35, 48, 0.10);
+      --shadow-lg: 0 24px 60px rgba(24, 35, 48, 0.14);
+      --radius: 16px;
+      --radius-lg: 20px;
+      --max-width: 1120px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0e141b;
+        --surface: #16202b;
+        --surface-2: #1c2a38;
+        --text: #edf2f5;
+        --muted: #9aabbc;
+        --border: #263644;
+        --accent: #2dd4bf;
+        --accent-strong: #5eead4;
+        --accent-soft: #12322f;
+        --accent-text: #07231e;
+        --header-bg: rgba(14, 20, 27, 0.88);
+        --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.45);
+        --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0e141b;
+      --surface: #16202b;
+      --surface-2: #1c2a38;
+      --text: #edf2f5;
+      --muted: #9aabbc;
+      --border: #263644;
+      --accent: #2dd4bf;
+      --accent-strong: #5eead4;
+      --accent-soft: #12322f;
+      --accent-text: #07231e;
+      --header-bg: rgba(14, 20, 27, 0.88);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f7f6f3;
+      --surface: #ffffff;
+      --surface-2: #eef2f0;
+      --text: #182230;
+      --muted: #5c6b7a;
+      --border: #e1e6e2;
+      --accent: #0e7c6b;
+      --accent-strong: #0a5f52;
+      --accent-soft: #e6f2ef;
+      --accent-text: #ffffff;
+      --header-bg: rgba(247, 246, 243, 0.88);
+      --shadow-sm: 0 2px 10px rgba(24, 35, 48, 0.06);
+      --shadow-md: 0 14px 34px rgba(24, 35, 48, 0.10);
+      --shadow-lg: 0 24px 60px rgba(24, 35, 48, 0.14);
+    }
+
+    /* ---------- Reset & base ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    * { margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 92px;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    img, svg { display: block; }
+    ul { list-style: none; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+    ::selection { background: var(--accent); color: var(--accent-text); }
+
+    :where(a, button):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; font-weight: 750; }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin-inline: auto;
+      padding-inline: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .container { padding-inline: 1.5rem; }
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -60px;
+      left: 1rem;
+      z-index: 100;
+      padding: 0.7rem 1.1rem;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 650;
+      border-radius: 0 0 10px 10px;
+      transition: top 0.2s ease;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.5rem;
+      border-radius: 999px;
+      font-weight: 650;
+      font-size: 1rem;
+      line-height: 1.2;
+      border: 1px solid transparent;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover {
+      background: var(--accent-strong);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .btn-block { width: 100%; }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 72px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      flex-shrink: 0;
+    }
+    .logo-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      flex-shrink: 0;
+    }
+    .logo-mark svg { width: 20px; height: 20px; }
+
+    .primary-nav ul {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .primary-nav a {
+      display: inline-block;
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      font-weight: 550;
+      color: var(--muted);
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .primary-nav a:hover { color: var(--text); background: var(--surface-2); }
+    .primary-nav a.cta-link {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .primary-nav a.cta-link:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .theme-toggle,
+    .menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .theme-toggle:hover,
+    .menu-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .theme-toggle svg { width: 20px; height: 20px; }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+    }
+
+    .menu-toggle { display: none; }
+    .menu-toggle span {
+      display: block;
+      width: 20px;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .menu-toggle .burger {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .menu-toggle.is-open .burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .menu-toggle.is-open .burger span:nth-child(2) { opacity: 0; }
+    .menu-toggle.is-open .burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    @media (max-width: 767px) {
+      .menu-toggle { display: inline-flex; }
+      .primary-nav {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        display: none;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        box-shadow: var(--shadow-md);
+        padding: 0.75rem 1.25rem 1.25rem;
+      }
+      .primary-nav.open { display: block; }
+      .primary-nav ul { flex-direction: column; align-items: stretch; gap: 0.15rem; }
+      .primary-nav a { display: block; padding: 0.8rem 0.6rem; font-size: 1.05rem; }
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      padding: 4rem 0 5rem;
+      background:
+        radial-gradient(640px 340px at 85% 10%, var(--accent-soft), transparent 65%),
+        radial-gradient(520px 300px at 8% 90%, var(--accent-soft), transparent 60%);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    @media (min-width: 900px) {
+      .hero { padding: 5.5rem 0 6rem; }
+      .hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 3.5rem; }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0.85rem;
+      margin-bottom: 1.4rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      box-shadow: var(--shadow-sm);
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.55rem, 6.2vw, 4.3rem);
+      letter-spacing: -0.035em;
+      margin-bottom: 1.25rem;
+    }
+    .hero h1 .highlight { color: var(--accent); }
+    .hero-sub {
+      font-size: clamp(1.08rem, 2vw, 1.25rem);
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 34rem;
+      margin-bottom: 2rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .hero-note { font-size: 0.92rem; color: var(--muted); }
+
+    /* App preview mockup (pure CSS) */
+    .hero-visual { position: relative; max-width: 560px; width: 100%; margin-inline: auto; }
+    .app-preview {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.9rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .app-dots { display: flex; gap: 6px; }
+    .app-dots span { width: 11px; height: 11px; border-radius: 50%; background: var(--border); }
+    .app-dots span:first-child { background: #f2a65a; }
+    .app-dots span:nth-child(2) { background: #f2d16b; }
+    .app-dots span:nth-child(3) { background: #7cc79a; }
+    .app-search {
+      flex: 1;
+      max-width: 240px;
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .app-body { display: flex; min-height: 300px; }
+    .app-sidebar {
+      width: 36%;
+      flex-shrink: 0;
+      padding: 1.1rem 0.9rem;
+      border-right: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .app-sidebar-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.7rem;
+    }
+    .app-sidebar-item {
+      padding: 0.55rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 550;
+      margin-bottom: 0.3rem;
+    }
+    .app-sidebar-item.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+    .app-sidebar-item.dim { color: var(--muted); }
+    .app-editor { flex: 1; padding: 1.4rem 1.4rem 1.2rem; }
+    .app-editor-title { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.01em; margin-bottom: 0.25rem; }
+    .app-editor-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 1.2rem; }
+    .app-lines { display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1.4rem; }
+    .app-lines span { height: 10px; border-radius: 999px; background: var(--border); }
+    .app-lines span:nth-child(1) { width: 92%; }
+    .app-lines span:nth-child(2) { width: 78%; }
+    .app-lines span:nth-child(3) { width: 85%; }
+    .app-lines span:nth-child(4) { width: 52%; background: var(--accent-soft); }
+    .app-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .app-tags span {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 650;
+    }
+
+    .preview-card {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 0.9rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      font-size: 0.85rem;
+      font-weight: 650;
+      z-index: 2;
+    }
+    .preview-card--saved { top: -16px; right: 18px; color: var(--accent); }
+    .preview-card--offline { bottom: -16px; left: 18px; }
+    .preview-card svg { width: 16px; height: 16px; }
+    @media (max-width: 560px) {
+      .preview-card { display: none; }
+      .app-sidebar { display: none; }
+      .app-body { min-height: 0; }
+    }
+
+    /* ---------- Sections shared ---------- */
+    .section { padding: 5.5rem 0; }
+    .section-header { text-align: center; max-width: 680px; margin: 0 auto 3rem; }
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 750;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .section-header h2 { font-size: clamp(1.9rem, 4vw, 2.6rem); margin-bottom: 0.85rem; }
+    .section-header p { color: var(--muted); font-size: 1.08rem; }
+
+    /* ---------- Features ---------- */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    @media (min-width: 768px) {
+      .features-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+    .feature-icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 1.15rem;
+    }
+    .feature-icon svg { width: 24px; height: 24px; }
+    .feature-card h3 { font-size: 1.22rem; margin-bottom: 0.55rem; }
+    .feature-card p { color: var(--muted); font-size: 0.98rem; }
+
+    /* ---------- Pricing ---------- */
+    .pricing { background: var(--surface-2); border-block: 1px solid var(--border); }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      max-width: 860px;
+      margin-inline: auto;
+      align-items: stretch;
+    }
+    @media (min-width: 768px) {
+      .pricing-grid { grid-template-columns: 1fr 1fr; }
+      .price-card--recommended { transform: translateY(-8px); }
+    }
+    .price-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .price-card--recommended {
+      border: 2px solid var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+    .recommended-badge {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 0.8rem;
+      font-weight: 750;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .price-card h3 { font-size: 1.35rem; margin-bottom: 0.3rem; }
+    .price-tagline { color: var(--muted); margin-bottom: 1.4rem; }
+    .price { display: flex; align-items: baseline; gap: 0.35rem; margin-bottom: 0.4rem; }
+    .price .amount { font-size: 3.2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+    .price .per { color: var(--muted); font-weight: 550; }
+    .price-note { color: var(--muted); font-size: 0.92rem; margin-bottom: 1.6rem; }
+    .price-features { display: flex; flex-direction: column; gap: 0.8rem; margin-bottom: 1.8rem; }
+    .price-features li { display: flex; gap: 0.65rem; align-items: flex-start; }
+    .price-features svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      margin-top: 0.2rem;
+      color: var(--accent);
+    }
+    .price-card .btn { margin-top: auto; }
+
+    /* ---------- FAQ ---------- */
+    .faq-wrap { max-width: 760px; margin-inline: auto; }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 0.85rem;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    .faq-item:has(.faq-question[aria-expanded="true"]) { border-color: var(--accent); }
+    .faq-question {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.2rem 1.3rem;
+      text-align: left;
+      font-size: 1.05rem;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+    .faq-question:hover { color: var(--accent); }
+    .faq-icon {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .faq-icon::before,
+    .faq-icon::after {
+      content: "";
+      position: absolute;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    .faq-icon::before { top: 9px; left: 0; width: 20px; height: 2px; }
+    .faq-icon::after { top: 0; left: 9px; width: 2px; height: 20px; }
+    .faq-question[aria-expanded="true"] .faq-icon { transform: rotate(45deg); }
+    .faq-panel { padding: 0 1.3rem 1.3rem; color: var(--muted); }
+    .faq-panel:not([hidden]) { animation: faq-in 0.25s ease; }
+    .faq-panel p { max-width: 42rem; }
+    @keyframes faq-in {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---------- Download CTA ---------- */
+    .download-card {
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: clamp(2.25rem, 6vw, 3.5rem) 1.5rem;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .download-card h2 { font-size: clamp(1.9rem, 4vw, 2.5rem); margin-bottom: 0.8rem; }
+    .download-card > p { color: var(--muted); max-width: 34rem; margin: 0 auto 1.75rem; }
+    .download-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+
+    /* ---------- Footer ---------- */
+    .site-footer { border-top: 1px solid var(--border); padding: 2.5rem 0; }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+    .footer-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+    .footer-nav a { color: var(--muted); font-weight: 550; padding: 0.35rem 0; }
+    .footer-nav a:hover { color: var(--accent); }
+    .footer-meta { color: var(--muted); font-size: 0.92rem; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#top" aria-label="Driftnote — home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+            <path d="M3 16c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+          </svg>
+        </span>
+        Driftnote
+      </a>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary">
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#download" class="cta-link">Download</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+          </svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+        </button>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+          <span class="burger" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="badge"><span class="badge-dot" aria-hidden="true"></span> Local-first · Works fully offline</p>
+          <h1 id="hero-heading">Capture ideas at the speed of thought — <span class="highlight">without the cloud.</span></h1>
+          <p class="hero-sub">Driftnote is a fast, private note-taking app that keeps everything on your device. No accounts, no lock-in, no waiting for sync. Just open, write, and find it again instantly.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#download">Download free</a>
+            <a class="btn btn-secondary" href="#features">See how it works</a>
+          </div>
+          <p class="hero-note">Free for personal use &middot; macOS, Windows &amp; Linux &middot; No account required</p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="app-preview" role="img" aria-label="Preview of the Driftnote editor showing a note titled Trip ideas, Lisbon, with a sidebar of notes and tags.">
+            <div aria-hidden="true">
+              <div class="app-topbar">
+                <div class="app-dots"><span></span><span></span><span></span></div>
+                <span class="app-search">Search notes&hellip;</span>
+              </div>
+              <div class="app-body">
+                <aside class="app-sidebar">
+                  <p class="app-sidebar-title">Today</p>
+                  <p class="app-sidebar-item active">Trip ideas</p>
+                  <p class="app-sidebar-item dim">Meeting notes</p>
+                  <p class="app-sidebar-item dim">Reading list</p>
+                  <p class="app-sidebar-item dim">Grocery run</p>
+                </aside>
+                <div class="app-editor">
+                  <p class="app-editor-title">Trip ideas — Lisbon</p>
+                  <p class="app-editor-meta">Edited locally · 2 min ago</p>
+                  <div class="app-lines"><span></span><span></span><span></span><span></span></div>
+                  <div class="app-tags"><span>#travel</span><span>#ideas</span><span>#offline</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-card preview-card--saved" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+            Saved locally · Just now
+          </div>
+          <div class="preview-card preview-card--offline" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5" /><path d="M4 21h16" /></svg>
+            Offline ready
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features" aria-labelledby="features-heading">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Why Driftnote</span>
+          <h2 id="features-heading">Built for thinking, not for syncing</h2>
+          <p>Everything you need to capture and rediscover ideas — and nothing that gets in the way.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>
+            </div>
+            <h3>Local-first by default</h3>
+            <p>Your notes live as plain files on your device. Driftnote opens instantly, works in airplane mode, and never holds your words hostage in someone else&rsquo;s server.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></svg>
+            </div>
+            <h3>Private by design</h3>
+            <p>End-to-end encryption, optional PIN lock, and no account required. We can&rsquo;t read your notes — because we never see them in the first place.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+            </div>
+            <h3>Find anything, instantly</h3>
+            <p>Full-text search across thousands of notes in milliseconds, with tags, backlinks, and smart filters that surface the right note before you finish typing.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section pricing" id="pricing" aria-labelledby="pricing-heading">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Pricing</span>
+          <h2 id="pricing-heading">Free forever. Pro when you need more.</h2>
+          <p>Start free and upgrade only if you want extra devices and advanced sync. Cancel anytime — your notes stay yours.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="price-card">
+            <h3>Free</h3>
+            <p class="price-tagline">For everyday notes and lists.</p>
+            <p class="price"><span class="amount">$0</span><span class="per">/ forever</span></p>
+            <p class="price-note">No credit card required.</p>
+            <ul class="price-features">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Unlimited local notes</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Markdown &amp; plain-text export</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Instant offline search</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> 1 device</li>
+            </ul>
+            <a class="btn btn-secondary btn-block" href="#download">Get started free</a>
+          </article>
+
+          <article class="price-card price-card--recommended">
+            <p class="recommended-badge">Recommended</p>
+            <h3>Pro</h3>
+            <p class="price-tagline">For power users and teams of one.</p>
+            <p class="price"><span class="amount">$6</span><span class="per">/ month</span></p>
+            <p class="price-note">Billed annually ($72/year). Monthly available at $8.</p>
+            <ul class="price-features">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Everything in Free</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Unlimited devices with encrypted sync</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> End-to-end encryption &amp; PIN lock</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg> Version history &amp; priority support</li>
+            </ul>
+            <a class="btn btn-primary btn-block" href="#download">Go Pro</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">FAQ</span>
+          <h2 id="faq-heading">Frequently asked questions</h2>
+          <p>Answers to the things people ask most. Still curious? Reach out anytime.</p>
+        </div>
+
+        <div class="faq-wrap">
+          <div class="faq-item">
+            <h3>
+              <button class="faq-question" type="button" id="faq-q1" aria-expanded="true" aria-controls="faq-a1">
+                Is Driftnote really local-first? What does that mean?
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-a1" role="region" aria-labelledby="faq-q1">
+              <p>Yes. Your notes are stored as files on your own device and the app works completely offline. Sync is optional and only happens when you turn it on — your data is never dependent on our servers to be accessible.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-question" type="button" id="faq-q2" aria-expanded="false" aria-controls="faq-a2">
+                Do I need an account or a subscription to use it?
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-a2" role="region" aria-labelledby="faq-q2" hidden>
+              <p>No account is needed for the Free plan. Pro is a paid upgrade that adds multi-device encrypted sync and version history, but the core app stays free forever and your existing notes always remain accessible.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-question" type="button" id="faq-q3" aria-expanded="false" aria-controls="faq-a3">
+                How does sync work across devices?
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-a3" role="region" aria-labelledby="faq-q3" hidden>
+              <p>With Pro, sync is end-to-end encrypted: notes are encrypted on your device before they leave it, so only you hold the key. You can also sync manually via folder services like Dropbox or Syncthing — Driftnote just uses plain files.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-question" type="button" id="faq-q4" aria-expanded="false" aria-controls="faq-a4">
+                Can I import notes from other apps?
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-a4" role="region" aria-labelledby="faq-q4" hidden>
+              <p>Yes. Driftnote imports Markdown, plain text, HTML, and common exports from Evernote, Notion, and Apple Notes. Import is one-click, keeps your tags and structure, and you can export everything again at any time.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-question" type="button" id="faq-q5" aria-expanded="false" aria-controls="faq-a5">
+                What happens if I cancel Pro?
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-a5" role="region" aria-labelledby="faq-q5" hidden>
+              <p>Nothing dramatic. You drop back to the Free plan, but every note you created stays on your devices, fully readable and exportable. No lock-in, no disappearing content — ever.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download CTA -->
+    <section class="section" id="download" aria-labelledby="download-heading" style="padding-top: 0;">
+      <div class="container">
+        <div class="download-card">
+          <h2 id="download-heading">Try Driftnote free</h2>
+          <p>Download in under a minute. Your first note is saved locally before you even close the welcome screen.</p>
+          <div class="download-actions">
+            <a class="btn btn-primary" href="#download">Download for Mac</a>
+            <a class="btn btn-secondary" href="#download">Windows</a>
+            <a class="btn btn-secondary" href="#download">Linux</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="logo" href="#top" aria-label="Driftnote — back to top">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+            <path d="M3 16c3-2.5 6 2.5 9 0s6 2.5 9 0" />
+          </svg>
+        </span>
+        Driftnote
+      </a>
+      <nav class="footer-nav" aria-label="Footer">
+        <ul>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#download">Download</a></li>
+        </ul>
+      </nav>
+      <p class="footer-meta">&copy; <span id="year">2026</span> Driftnote. Local-first by design.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var root = document.documentElement;
+
+      /* ---------- Theme toggle ---------- */
+      var themeToggle = document.querySelector('.theme-toggle');
+      var mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function getStoredTheme() {
+        try { return window.localStorage.getItem('driftnote-theme'); } catch (e) { return null; }
+      }
+      function currentTheme() {
+        var t = root.getAttribute('data-theme');
+        return (t === 'dark' || t === 'light') ? t : (mediaQuery.matches ? 'dark' : 'light');
+      }
+      function updateThemeToggle() {
+        if (!themeToggle) return;
+        var current = currentTheme();
+        var next = current === 'dark' ? 'light' : 'dark';
+        themeToggle.setAttribute('aria-label', 'Switch to ' + next + ' mode');
+        themeToggle.setAttribute('title', 'Switch to ' + next + ' mode');
+        themeToggle.setAttribute('aria-pressed', current === 'dark' ? 'true' : 'false');
+      }
+      function setTheme(theme, persist) {
+        root.setAttribute('data-theme', theme);
+        if (persist) {
+          try { window.localStorage.setItem('driftnote-theme', theme); } catch (e) {}
+        }
+        updateThemeToggle();
+      }
+
+      if (themeToggle) {
+        updateThemeToggle();
+        themeToggle.addEventListener('click', function () {
+          setTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+        });
+      }
+      if (mediaQuery.addEventListener) {
+        mediaQuery.addEventListener('change', function (e) {
+          if (!getStoredTheme()) setTheme(e.matches ? 'dark' : 'light', false);
+        });
+      } else if (mediaQuery.addListener) {
+        mediaQuery.addListener(function (e) {
+          if (!getStoredTheme()) setTheme(e.matches ? 'dark' : 'light', false);
+        });
+      }
+
+      /* ---------- Mobile menu ---------- */
+      var header = document.querySelector('.site-header');
+      var menuBtn = document.querySelector('.menu-toggle');
+      var nav = document.getElementById('primary-nav');
+
+      function setMenu(open) {
+        if (!menuBtn || !nav) return;
+        nav.classList.toggle('open', open);
+        menuBtn.classList.toggle('is-open', open);
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      }
+
+      if (menuBtn && nav) {
+        menuBtn.addEventListener('click', function () {
+          setMenu(menuBtn.getAttribute('aria-expanded') !== 'true');
+        });
+
+        nav.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () { setMenu(false); });
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+            setMenu(false);
+            menuBtn.focus();
+          }
+        });
+
+        document.addEventListener('click', function (e) {
+          if (nav.classList.contains('open') && header && !header.contains(e.target)) {
+            setMenu(false);
+          }
+        });
+
+        window.addEventListener('resize', function () {
+          if (window.innerWidth >= 768) setMenu(false);
+        });
+      }
+
+      /* ---------- FAQ accordion (one open at a time) ---------- */
+      var faqButtons = Array.prototype.slice.call(document.querySelectorAll('.faq-question'));
+
+      function closePanel(btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        var panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (panel) panel.hidden = true;
+      }
+      function openPanel(btn) {
+        btn.setAttribute('aria-expanded', 'true');
+        var panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (panel) panel.hidden = false;
+      }
+
+      faqButtons.forEach(function (btn, index) {
+        btn.addEventListener('click', function () {
+          var wasOpen = btn.getAttribute('aria-expanded') === 'true';
+          faqButtons.forEach(closePanel);
+          if (!wasOpen) openPanel(btn);
+        });
+
+        btn.addEventListener('keydown', function (e) {
+          var nextIndex = null;
+          if (e.key === 'ArrowDown') nextIndex = (index + 1) % faqButtons.length;
+          else if (e.key === 'ArrowUp') nextIndex = (index - 1 + faqButtons.length) % faqButtons.length;
+          else if (e.key === 'Home') nextIndex = 0;
+          else if (e.key === 'End') nextIndex = faqButtons.length - 1;
+          if (nextIndex !== null) {
+            e.preventDefault();
+            faqButtons[nextIndex].focus();
+          }
+        });
+      });
+
+      /* ---------- Footer year ---------- */
+      var yearEl = document.getElementById('year');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>

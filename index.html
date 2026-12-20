@@ -14,7 +14,7 @@
   --ink:#14171c; --ink-soft:#4b535e; --ink-faint:#7c8590;
   --line:#dbe1e6; --line-strong:#c3cbd2;
   --accent:#c9762c; --accent-ink:#fff8f0;
-  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3; --tag-6:#a34f8c; --tag-7:#7a6a4f;
+  --tag-1:#3e7d6b; --tag-2:#a1493f; --tag-3:#8a6d1f; --tag-4:#5c5a9e; --tag-5:#2f6ba3; --tag-6:#a34f8c; --tag-7:#7a6a4f; --tag-8:#6d28d9;
   --shadow: 0 1px 2px rgba(20,23,28,.04), 0 18px 40px -24px rgba(20,23,28,.28);
   --radius: 3px;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -26,7 +26,7 @@
     --ink:#e9edf1; --ink-soft:#a7b0ba; --ink-faint:#6d7680;
     --line:#2b3036; --line-strong:#383e46;
     --accent:#e08a3e; --accent-ink:#1b1206;
-    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8; --tag-6:#c77db3; --tag-7:#b5a082;
+    --tag-1:#5fa590; --tag-2:#cf7167; --tag-3:#c79c3f; --tag-4:#8886c9; --tag-5:#5b9bd8; --tag-6:#c77db3; --tag-7:#b5a082; --tag-8:#a78bfa;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 18px 40px -24px rgba(0,0,0,.6);
   }
 }
@@ -195,7 +195,7 @@ tr.hl td{background:var(--surface-2)}
   <div class="wrap">
     <div class="hero__eyebrow">Local model comparison</div>
     <h1>Four local models, one brief, one GPU.</h1>
-    <p>Qwen3.8-27B, gpt-oss:20b, and two Gemma4 variants &mdash; later joined by deepseek-r1:14b and Qwen4-35B-A3B &mdash; were each given an
+    <p>Qwen3.8-27B, gpt-oss:20b, and two Gemma4 variants &mdash; later joined by deepseek-r1:14b, Qwen4-35B-A3B and Muse Glimmer 1.5 &mdash; were each given an
     identical prompt — build a self-contained landing page for a fictional
     note app called Driftnote — and run independently via direct Ollama CLI
     calls on the same 16GB card. No edits, no retries. What follows is what
@@ -327,6 +327,18 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">42</td>
             <td>Yes</td>
           </tr>
+          <tr class="hl">
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-8)"></span>muse-glimmer-1.5 <span style="font-weight:400;color:var(--ink-faint);font-size:.78em">(Vulkan)</span></span></td>
+            <td>UD-Q3_K_XL</td>
+            <td class="num">64,000 <span style="color:var(--ink-faint)">/1M</span></td>
+            <td class="num">34.5 KB</td>
+            <td class="num">11,044</td>
+            <td class="num">4m 29s</td>
+            <td class="num">41.1 tok/s</td>
+            <td class="num">6</td>
+            <td class="num">64</td>
+            <td>Yes</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -350,8 +362,8 @@ tr.hl td{background:var(--surface-2)}
     on this hardware without a throughput collapse; only those three
     smaller models could, and did.</p>
 
-    <p class="planning__prose">The last two rows aren't distinct models —
-    both are <strong>other versions of the same Qwen3.8-27B</strong> tested
+    <p class="planning__prose">The two other qwen3.8 rows (gsqrco and
+    ad-mtp) aren't distinct models — both are <strong>other versions of the same Qwen3.8-27B</strong> tested
     in the first row, each run under different conditions to isolate one
     variable at a time. Necessary details for <code>qwen3.8-27b-gsqrco</code>:
     a different quant (<code>IQ3_S</code>) from a different quantizer
@@ -550,6 +562,35 @@ tr.hl td{background:var(--surface-2)}
         22/23 on the planning checklist, missing only a saved theme
         (no <code>localStorage</code>). No <code>prefers-reduced-motion</code>.
         Served over Strata's OpenAI-compatible endpoint, not Ollama.</p>
+      </article>
+
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <div class="card__name"><span class="dot" style="background:var(--tag-8)"></span>muse-glimmer-1.5</div>
+            <div class="card__quant">30B dense · UD-Q3_K_XL (3-bit) · llama.cpp, Vulkan</div>
+          </div>
+          <a class="card__link" href="muse-glimmer-1.5.html">View full page ↗</a>
+        </div>
+        <div class="frame-window"><iframe src="muse-glimmer-1.5.html" loading="lazy" title="muse-glimmer-1.5 preview"></iframe></div>
+        <div class="card__stats">
+          <div class="stat"><span class="k">Time</span><span class="v">4m 29s</span></div>
+          <div class="stat"><span class="k">Speed</span><span class="v">41.1 t/s</span></div>
+          <div class="stat"><span class="k">Breakpoints</span><span class="v">6</span></div>
+          <div class="stat"><span class="k">aria-*</span><span class="v">64</span></div>
+        </div>
+        <div class="card__swatches">
+          <span class="swatch" style="background:#6d28d9"></span>
+          <span class="swatch" style="background:#f59e0b"></span>
+          <span class="swatch" style="background:#f7f5f2"></span>
+          <span class="swatch" style="background:#0c0a09"></span>
+        </div>
+        <p class="card__note">23/23 on the planning checklist on the first try,
+        in less time than any Qwen3.8 version. Includes a footer, a saved theme,
+        <code>prefers-reduced-motion</code> and a mock app window. One visible flaw:
+        the &ldquo;PERSONAL&rdquo; label is almost unreadable in dark mode. Muse can't
+        turn thinking off, so it ran on its lowest level, like gpt-oss.
+        Served by llama.cpp, not Ollama.</p>
       </article>
 
     </div>
@@ -961,6 +1002,24 @@ tr.hl td{background:var(--surface-2)}
             <td class="num">22/23</td><td class="num">1m 2s</td><td class="num">8,143</td><td class="num">20*</td>
             <td><a class="row-link" href="planning-experiment/qwen4-35b-a3b-strata.condC.html">View ↗</a></td>
           </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-8)"></span>muse-glimmer-1.5</span></td>
+            <td><span class="cond-badge" data-cond="A">A</span> <span style="color:var(--ink-faint);font-size:.8em">low</span></td>
+            <td class="num">23/23</td><td class="num">4m 29s</td><td class="num">11,044</td><td class="num">6</td>
+            <td><a class="row-link" href="muse-glimmer-1.5.html">View ↗</a></td>
+          </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-8)"></span>muse-glimmer-1.5</span></td>
+            <td><span class="cond-badge" data-cond="B">B</span> <span style="color:var(--ink-faint);font-size:.8em">high</span></td>
+            <td class="num">23/23</td><td class="num">8m 30s</td><td class="num">20,823</td><td class="num">9</td>
+            <td><a class="row-link" href="planning-experiment/muse-glimmer-1.5.condB.html">View ↗</a></td>
+          </tr>
+          <tr>
+            <td><span class="model-cell"><span class="dot" style="background:var(--tag-8)"></span>muse-glimmer-1.5</span></td>
+            <td><span class="cond-badge" data-cond="C">C</span> <span style="color:var(--ink-faint);font-size:.8em">low</span></td>
+            <td class="num">22/23</td><td class="num">4m 8s</td><td class="num">10,057</td><td class="num">4</td>
+            <td><a class="row-link" href="planning-experiment/muse-glimmer-1.5.condC.html">View ↗</a></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -986,6 +1045,11 @@ tr.hl td{background:var(--surface-2)}
     and its 20* <code>@media</code> rules are just two breakpoints repeated. Side by
     side, qwen3.8-27b-q3 adds editorial design on its own and Qwen4 does not: for an
     open-ended design brief the gap is taste, not planning.</p>
+
+    <p class="planning__note"><strong>Muse Glimmer 1.5 had no gap to close.</strong> It
+    scored 23/23 at baseline, and high thinking took almost twice as long for the same
+    score. Plan-then-build lost a point for a real reason: that page shows the hamburger
+    menu up to 900px, though the brief says below 768px and Muse's own plan had it right.</p>
 
     <p class="planning__note">This checklist went through four rounds of
     fixes after manual verification caught real false negatives in the

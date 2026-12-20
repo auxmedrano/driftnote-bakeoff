@@ -14,6 +14,7 @@ calls — no MCP tooling in the loop, no worker-imposed timeout.
 | `qwen3.8-27b-gsqrco` | IQ3_S (3-bit) | 32,768 / 262,144 native | 39.8 KB | 13,014 | 5m 43s | 38.1 tok/s | 6 | 60 | Yes | Yes |
 | `qwen3.8-27b-ad-mtp` | IQ4_XS/IQ3_S mixed | 64,256 / 262,144 native | 49.9 KB | 52,292 | 15m 41s | 55.6 tok/s | 12 | 88 | Yes | Yes |
 | `qwen4-35b-a3b` (Strata) | Strata Compact pack | 131,072 / 131,072 | 14.1 KB | 4,853 | 36.1s | 135.4 tok/s | 4 | 42 | Yes | No |
+| `muse-glimmer-1.5` (thinking `low`) | UD-Q3_K_XL (3-bit) | 64,000 / 1,048,576 native | 34.5 KB | 11,044 | 4m 29s | 41.1 tok/s | 6 | 64 | Yes | Yes |
 
 **Context window is not equal across rows, and that matters.** The three
 qwen configs all had their context deliberately throttled to 12-25% of
@@ -33,7 +34,7 @@ of the seven rows could not have run at anywhere close to their
 advertised native context on this hardware without a throughput collapse;
 only those three smaller models could, and did.
 
-The last two rows are **not distinct models** — both are other versions of
+The two other `qwen3.8-27b` rows (`gsqrco` and `ad-mtp`) are **not distinct models** — both are other versions of
 the same Qwen3.8-27B tested in the first row, each run under different
 conditions to isolate one variable at a time. Necessary details for
 `qwen3.8-27b-gsqrco`: a different quant (`IQ3_S`) from a different
@@ -308,6 +309,29 @@ no-thinking baseline. The prompt tokenized to 270 tokens.
 - Output: [`qwen4-35b-a3b-strata.html`](qwen4-35b-a3b-strata.html), raw response in
   `qwen4-35b-a3b-strata.raw.txt`. Single run, no retries.
 
+## Muse Glimmer 1.5 on llama.cpp (added 2026-12-20)
+
+`muse-glimmer-1.5` is Meta's dense 30B model, in unsloth's `UD-Q3_K_XL` (3-bit) version, run with
+`llama.cpp` b13494 on Vulkan. It was served through `llama-server`'s OpenAI-compatible endpoint, not
+Ollama, with a 64,000-token context, entirely on the GPU. The prompt tokenized to 390 tokens,
+including the chat template's own text.
+
+**Muse has no thinking "off".** Its levels are `low`, `medium`, `high` and `xhigh`; asking for `none` still
+produced thinking. So the baseline row uses `low`, as `gpt-oss:20b` does. It thought very
+little there (614 characters).
+
+- **23/23 on the planning checklist on the first try**, like `qwen3.8-27b-q3` and `gemma4:12b`, in less
+  time than any Qwen3.8 version (4m 29s against 5m 43s to 15m 41s).
+- **A full page:** 34.5 KB, 64 `aria-*` attributes, a footer, `prefers-reduced-motion`, a saved theme, and a mock app
+  window in the hero.
+- **Used in a real browser** at 375, 767, 768, 800, 901 and 1440px: no sideways scrolling, the phone menu opens, only one
+  FAQ answer stays open, the theme button works both ways and survives a reload, and there are no script errors.
+- **One visible flaw:** in dark mode, the "PERSONAL" label in the mock app is pale purple on white and almost
+  unreadable.
+- More thinking and plan-then-build didn't raise the score. See
+  [the planning follow-up](planning-experiment/results.md#muse-glimmer-15-full-marks-without-planning-added-2026-12-20).
+- Output: [`muse-glimmer-1.5.html`](muse-glimmer-1.5.html), raw response in `muse-glimmer-1.5.raw.txt`. Single run, no retries.
+
 ## Files
 
 - `prompt.txt` — the exact prompt sent to every model
@@ -328,3 +352,5 @@ no-thinking baseline. The prompt tokenized to 270 tokens.
 - `qwen4-35b-a3b-strata.html` / `qwen4-35b-a3b-strata.raw.txt` — Qwen4-35B-A3B on
   Strata (the raw file is the model's text response; Strata's API, not a CLI
   transcript), see above
+- `muse-glimmer-1.5.html` / `muse-glimmer-1.5.raw.txt` — Muse Glimmer 1.5 on llama.cpp (the raw file is
+  the model's text response, without its thinking), see above
